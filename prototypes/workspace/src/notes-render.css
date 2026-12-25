@@ -1,0 +1,26 @@
+/* These rules concern layout compatibility only. The regular note styles own
+   typography, spacing, color and control sizing. */
+@supports (field-sizing: content) {
+  .notes-stack .note-field textarea {
+    position: static;
+    height: auto;
+    min-height: 1lh;
+    field-sizing: content;
+  }
+}
+
+/* A distant card still exposes its complete, wrapping text. The action strip
+   reserves the same space as the live buttons without mounting their icons. */
+.note-static {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  tab-size: 4;
+  min-inline-size: 0;
+  min-block-size: 1lh;
+  margin: 0;
+}
+.note-static::after { content: "\200b"; }
+.note-reserved { min-block-size: 2rem; visibility: hidden; }
+.note-reserved::before { content: ""; inline-size: calc(4rem + 2px); }
+.note-folder[data-static]::before { content: ""; flex: 0 0 13px; }

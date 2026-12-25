@@ -1,0 +1,236 @@
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-25T00:00:00Z",
+  "folders": [
+    {
+      "id": "179F933C-94AA-5847-90AD-CDAD403BEEA1",
+      "name": "常用指令",
+      "parentId": null,
+      "sortOrder": 1,
+      "color": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "AF4676CD-C2A1-5675-9F92-B98478B1EBA8",
+      "name": "项目工作流",
+      "parentId": null,
+      "sortOrder": 2,
+      "color": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "C5CAC42D-4895-5E8C-8560-675028DFC2B8",
+      "name": "目标与规划",
+      "parentId": "179F933C-94AA-5847-90AD-CDAD403BEEA1",
+      "sortOrder": 3,
+      "color": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "F414BC48-4D78-574B-93EC-6BF6EEF55273",
+      "name": "判断与决策",
+      "parentId": "179F933C-94AA-5847-90AD-CDAD403BEEA1",
+      "sortOrder": 4,
+      "color": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "A49E8431-7FD3-540A-8FA6-DFFEEFA66579",
+      "name": "方法与协作",
+      "parentId": "179F933C-94AA-5847-90AD-CDAD403BEEA1",
+      "sortOrder": 5,
+      "color": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "7044A3AB-6A34-5C7A-BAE0-C11D390B9949",
+      "name": "推进与复盘",
+      "parentId": "179F933C-94AA-5847-90AD-CDAD403BEEA1",
+      "sortOrder": 6,
+      "color": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "C54886B2-B1B2-5466-BF9E-EF224863A7D2",
+      "name": "科研验证",
+      "parentId": "179F933C-94AA-5847-90AD-CDAD403BEEA1",
+      "sortOrder": 7,
+      "color": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "6355E294-BF4A-59DE-83A7-202FBD9C20D4",
+      "name": "表达与交付",
+      "parentId": "179F933C-94AA-5847-90AD-CDAD403BEEA1",
+      "sortOrder": 8,
+      "color": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "DDE87E74-6214-5880-B659-34BFD6E5C4D6",
+      "name": "复述目标，明确验收条件",
+      "content": "请用你自己的话复述我希望得到的结果。把已经确定的要求和你推断的意图区分开。\n\n只追问那些会改变方案的关键问题，等我确认后再执行。",
+      "folderId": "C5CAC42D-4895-5E8C-8560-675028DFC2B8",
+      "tagsJSON": "[\"目标对齐\", \"澄清\", \"任务规划\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": true,
+      "pinOrder": 0,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "83F569CE-F819-52E8-B841-716637233CA4",
+      "name": "从第一性原理判断可行性",
+      "content": "回到问题本身，梳理事实、假设和约束。指出哪些前提值得验证，给出成本最低且能改变判断的检查。",
+      "folderId": "F414BC48-4D78-574B-93EC-6BF6EEF55273",
+      "tagsJSON": "[\"可行性\", \"决策\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": true,
+      "pinOrder": 1,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "26CD0160-21E1-566B-AFD8-9C5348EE4B24",
+      "name": "回到最初目标，复盘进展",
+      "content": "对照最初目标，列出已经完成的工作和仍缺的证据。优先推荐一个能区分不同解释的下一步。",
+      "folderId": "7044A3AB-6A34-5C7A-BAE0-C11D390B9949",
+      "tagsJSON": "[\"复盘\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": true,
+      "pinOrder": 2,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "1AEDF841-93E2-5826-9CBC-C7EA411E12DD",
+      "name": "科研协作与交叉审阅",
+      "content": "独立核查以下观点，为每个关键判断列出证据和反例。\n\n观点\n{{待审阅内容}}\n\n将事实、推论与尚未确认的部分分开。",
+      "folderId": "C54886B2-B1B2-5466-BF9E-EF224863A7D2",
+      "tagsJSON": "[\"实验设计\", \"审阅\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": true,
+      "pinOrder": 3,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "257F8835-D572-54FD-B593-E17F0BB883A1",
+      "name": "改写提示词，只返回新版",
+      "content": "Rewrite the following prompt around the intended outcome. Keep the constraints and return only the revised prompt.\n\n{{Prompt}}",
+      "folderId": "6355E294-BF4A-59DE-83A7-202FBD9C20D4",
+      "tagsJSON": "[\"U3\", \"英文\", \"写作\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": false,
+      "pinOrder": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "BB963017-BE1D-5D12-9EE8-827D7070185C",
+      "name": "梳理项目交接事项",
+      "content": "围绕当前目标，列出三项信息。已做的决定、当前阻塞和可执行的下一步。",
+      "folderId": "A49E8431-7FD3-540A-8FA6-DFFEEFA66579",
+      "tagsJSON": "[\"协作\", \"交接\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": false,
+      "pinOrder": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "4396C9E0-2BC5-5A5F-9FA7-C0A0798EA24E",
+      "name": "拆解复杂任务",
+      "content": "请把{{目标}}拆成可以独立验收的步骤。标出需要先完成的步骤、我需要决定的事项和第一份可交付的结果。",
+      "folderId": "AF4676CD-C2A1-5675-9F92-B98478B1EBA8",
+      "tagsJSON": "[\"A1\", \"启动与澄清\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": false,
+      "pinOrder": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "14AAB7AA-FF81-5EE3-B318-177C8B691987",
+      "name": "接手进度",
+      "content": "阅读{{交接记录}}，列出已完成事项和待确认项。只检查会影响下一步的材料，再告诉我应该从哪里继续。",
+      "folderId": "AF4676CD-C2A1-5675-9F92-B98478B1EBA8",
+      "tagsJSON": "[\"H1\", \"接手与协作\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": false,
+      "pinOrder": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "D6743383-237B-555D-A36C-AA7B29E9CF3B",
+      "name": "设计最小对照",
+      "content": "针对{{假说}}，给出一个同样能解释现象的备选解释。设计一个低成本检查，说明两种解释分别会预测什么结果。",
+      "folderId": "AF4676CD-C2A1-5675-9F92-B98478B1EBA8",
+      "tagsJSON": "[\"S1\", \"科研与判别\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": false,
+      "pinOrder": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "993E0B5B-09E3-5EED-B608-48F49C08B2CC",
+      "name": "复现并修复缺陷",
+      "content": "根据{{问题描述}}确定复现步骤。定位根因后给出最小改动，并用原始失败场景和一个正常场景复测。",
+      "folderId": "AF4676CD-C2A1-5675-9F92-B98478B1EBA8",
+      "tagsJSON": "[\"D1\", \"设计与开发\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": false,
+      "pinOrder": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "D9F2216B-CDE7-51FE-ACAF-09C08FE1CFAD",
+      "name": "交付前检查",
+      "content": "按{{验收条件}}逐项核对交付物。分别列出通过项、失败项与未验证项，并附可复查的证据。",
+      "folderId": "AF4676CD-C2A1-5675-9F92-B98478B1EBA8",
+      "tagsJSON": "[\"R1\", \"验收与交付\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": false,
+      "pinOrder": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "6014E449-1834-539F-8418-799B04E18237",
+      "name": "复盘投入与收益",
+      "content": "回看{{本轮工作}}，指出哪一步改变了判断，哪个步骤可以省去，以及下一次值得保留的一个做法。",
+      "folderId": "AF4676CD-C2A1-5675-9F92-B98478B1EBA8",
+      "tagsJSON": "[\"C1\", \"复盘与成本\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": false,
+      "pinOrder": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    }
+  ]
+}

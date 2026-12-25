@@ -1,0 +1,18 @@
+.preference-page { max-inline-size: 820px; }
+.preference-section + .preference-section { margin-block-start: 24px; }
+.preference-section h2 { font-size: .82rem; font-weight: 610; margin: 0 0 8px 2px; color: var(--muted-foreground); }
+.preference-rows { border: 1px solid var(--border); background: var(--card); border-radius: 12px; overflow: hidden; }
+.preference-row { display: flex; align-items: center; gap: 10px; padding: 7px 16px; width: 100%; min-height: 49px; font-size: .875rem; text-align: start; }
+.preference-row + .preference-row { border-block-start: 1px solid var(--border); }
+.preference-row > span:first-of-type { margin-inline-end: auto; }
+button.preference-row { cursor: pointer; }
+button.preference-row:hover { background: var(--muted); }
+button.preference-row:focus-visible { outline-offset: -3px; }
+.preference-row > svg { width: 16px; color: var(--muted-foreground); flex-shrink: 0; }
+.preference-row > kbd { padding: 3px 8px; border-radius: 6px; font-family: inherit; white-space: nowrap; background: var(--muted); }
+.preference-row [data-slot=select-trigger] { min-width: 128px; }
+.preference-row [data-slot=switch] { flex: none; }
+@media (max-width: 540px) {
+  .preference-row { padding-inline: 10px; gap: 6px; flex-wrap: wrap; }
+  .preference-row > svg:first-child { display: none; }
+}

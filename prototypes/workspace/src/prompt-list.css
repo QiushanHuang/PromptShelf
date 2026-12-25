@@ -1,0 +1,50 @@
+.list-content {
+  min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 8px 12px;
+  scroll-padding-block: 3px;
+}
+.row-wrap { position: relative; padding-block: 2px; min-inline-size: 0; contain: layout style; }
+.prompt-row {
+  width: 100%; min-height: 4.5rem; display: grid; grid-template-columns: minmax(0, 1fr);
+  align-content: center; gap: 3px; padding: 7px 40px 7px 11px; text-align: start;
+  border: 1px solid transparent; border-radius: 9px; cursor: pointer;
+}
+.prompt-row:hover { background: var(--muted); }
+.prompt-row[aria-pressed="true"] {
+  background: var(--accent); border-color: color-mix(in srgb, var(--primary) 14%, transparent);
+}
+.prompt-row:focus-visible, .row-copy-action:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.row-top, .row-meta { display: flex; align-items: center; gap: 7px; min-inline-size: 0; }
+.row-title, .row-excerpt, .row-folder { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-title { font-size: .875rem; font-weight: 600; line-height: 1.35; color: var(--ink); }
+.row-excerpt { font-size: .8125rem; line-height: 1.35; color: var(--muted-foreground); }
+.row-meta { color: var(--muted-foreground); font-size: .75rem; line-height: 1.25; }
+.row-meta time, .row-code, .row-english { flex: none; font-variant-numeric: tabular-nums; }
+.row-meta time { margin-inline-start: auto; }
+.row-english { color: var(--primary); font-weight: 600; font-size: .6875rem; letter-spacing: .035em; }
+.pin-mark { flex: none; color: var(--primary); width: 13px; height: 13px; }
+.draft-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--primary); }
+.row-copy-action {
+  position: absolute; inset-inline-end: 7px; top: 50%; transform: translateY(-50%);
+  inline-size: 28px; block-size: 28px; cursor: pointer; opacity: 0; pointer-events: none;
+  background: var(--card); color: var(--primary); border: 1px solid var(--border); border-radius: 7px;
+}
+.row-wrap:is(:hover, :focus-within) .row-copy-action { opacity: 1; pointer-events: auto; }
+.row-copy-action:hover { border-color: var(--ring); }
+.row-copy-action:disabled, .prompt-row:disabled { cursor: default; }
+.row-copy-action:disabled { color: var(--muted-foreground); }
+/* Draw only the visible copy affordances. Avoid an SVG subtree per list item. */
+.row-wrap:is(:hover, :focus-within) .row-copy-action::before,
+.row-wrap:is(:hover, :focus-within) .row-copy-action::after {
+  content: ""; position: absolute; inset: 6px auto auto 6px;
+  width: 10px; height: 10px; border: 1.4px solid currentColor; border-radius: 2.5px; background: inherit;
+}
+.row-wrap:is(:hover, :focus-within) .row-copy-action::after { top: 10px; left: 10px; }
+.list-empty {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 36px 8px; color: var(--muted-foreground); font-size: .8125rem;
+}
+.list-empty button { border: 1px solid var(--border); padding: 5px 10px; border-radius: 7px; color: var(--primary); }
+.list-empty button:hover { background: var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+  .prompt-row, .row-copy-action { transition: background-color .12s ease, border-color .12s ease, opacity .12s ease; }
+}
