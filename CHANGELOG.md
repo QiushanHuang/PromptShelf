@@ -1,5 +1,25 @@
 # Releases · 版本记录
 
+## [0.12.5](https://github.com/QiushanHuang/PromptShelf/releases/tag/v0.12.5) · 2026-12-26
+
+**Notch scrolling and motion · 刘海滚动与动效**
+
+Hover to open, scroll without clicking, and pause on a row to read it. The workbench now has a live motion preview and four presets. [Release notes and upgrade steps](docs/releases/v0.12.5.md)
+
+悬停展开后可直接滚动，停稳后显示指针所在行的正文。工作台新增四种动效预设、实时预览和自定义参数。[更新说明与升级步骤](docs/releases/v0.12.5.md#中文)
+
+This public update includes the following local builds since 0.12.0. 从 0.12.0 可直接升级到 0.12.5，中间各版为本地迭代。
+
+| Version · 版本 | Changes | 更新内容 |
+| --- | --- | --- |
+| 0.12.5 · 21 | Pause previews while scrolling. Resolve the final row even under a stationary pointer. | 滚动期间暂停换卡，修复相邻行的悬停区域重叠和停下后显示旧正文的问题。 |
+| 0.12.4 · 20 | Keep wheel and trackpad input inside the glass contour, including gaps between controls. | 修复滚动穿透到后方窗口的问题，保留透明圆角外侧的点击穿透。 |
+| 0.12.3 · 19 | Forward vertical gestures over the header to the list. Keep horizontal topic scrolling independent. | 在刘海入口、搜索框和分类栏上也能上下滚动，分类标签仍可横向滑动。 |
+| 0.12.2 · 18 | Add four presets, custom timing, bounce, hover delay and an animation-off option. | 新增轻快、顺滑、柔弹、灵动，可调展开、收起、回弹与悬停等待，也可关闭动画。 |
+| 0.12.1 · 17 | Animate the contour from the notch, support interrupted transitions and respect Reduce Motion. | 面板从刘海展开，途中可以平滑折返，支持系统减弱动态效果。 |
+
+The [README](README.md) now includes an illustrated loop, a still alternative and a walkthrough using the sample library. 项目首页新增循环演示、静态图和示例库上手步骤。
+
 ## [0.12.0](https://github.com/QiushanHuang/PromptShelf/releases/tag/v0.12.0)
 
 First public macOS release · 首个公开版本

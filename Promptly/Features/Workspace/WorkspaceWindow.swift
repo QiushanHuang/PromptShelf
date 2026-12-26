@@ -129,18 +129,9 @@ final class WorkspaceWindow: NSObject {
             return
         }
         if nativeSettingsWindow == nil {
-            let settings = SettingsView(
-                settings: state.settings,
-                promptRepo: state.promptRepo,
-                folderRepo: state.folderRepo
-            ).environmentObject(state)
-            let native = NSWindow(contentViewController: NSHostingController(rootView: settings))
-            native.isReleasedWhenClosed = false
-            native.styleMask = [.titled, .closable, .miniaturizable]
-            native.title = "App 设置"
-            native.center()
-            nativeSettingsWindow = native
+            nativeSettingsWindow = SettingsView.makeWindow(state: state)
         }
+        if nativeSettingsWindow?.isMiniaturized == true { nativeSettingsWindow?.deminiaturize(nil) }
         nativeSettingsWindow?.makeKeyAndOrderFront(nil)
     }
 }
@@ -284,6 +275,7 @@ private extension WorkspaceWindow {
         if let flag = request.flag { settings.dismissAfterCopy = flag == 1 }
         return try encode([
             "notch": settings.notchEnabled ? settings.notchActivationMode.rawValue : "off",
+            "notchMotion": settings.notchMotion.preset.title,
             "afterCopy": settings.dismissAfterCopy ? "close" : "keep"
         ])
     }

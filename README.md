@@ -1,118 +1,142 @@
-<a id="english"></a>
-
 <p align="center">
-  <img src="docs/images/icon.png" width="116" alt="PromptShelf">
+  <img src="docs/images/icon.png" width="76" alt="">
 </p>
+
 <h1 align="center">PromptShelf</h1>
+
 <p align="center">
-  Keep reusable prompts in your Mac’s menu bar. Preview a prompt at the notch, copy it with a keystroke, or open the full library to edit.
-</p>
-<p align="center">
-  <a href="#english"><img src="https://img.shields.io/badge/English-Read-203633" alt="English"></a>
-  <a href="#中文"><img src="https://img.shields.io/badge/简体中文-阅读-17644f" alt="简体中文"></a>
-</p>
-<p align="center">
-  <a href="https://github.com/QiushanHuang/PromptShelf/releases/latest"><img src="https://img.shields.io/github/v/release/QiushanHuang/PromptShelf?color=17644f" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/macOS-14%2B-222a2a" alt="macOS 14 or later">
-  <img src="https://img.shields.io/badge/Apple_Silicon-arm64-17644f" alt="Apple Silicon">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-203633" alt="MIT license"></a>
-</p>
-<p align="center">
-  <a href="https://github.com/QiushanHuang/PromptShelf/releases/download/v0.12.0/PromptShelf-0.12.0-macos-arm64.dmg"><strong>Download DMG</strong></a> ·
-  <a href="https://github.com/QiushanHuang/PromptShelf/releases/download/v0.12.0/PromptShelf-0.12.0-macos-arm64.zip">ZIP</a> ·
-  <a href="https://github.com/QiushanHuang/PromptShelf/releases/download/v0.12.0/SHA256SUMS.txt">Checksums</a> ·
-  <a href="https://github.com/QiushanHuang/PromptShelf/releases/download/v0.12.0/Starter.json">12 sample prompts</a>
+  <strong>Find and copy a saved prompt without leaving the app you’re writing in.</strong><br>
+  从 Mac 刘海或菜单栏取用提示词，在同一个工作台里写作、分类和复用。
 </p>
 
-![PromptShelf workbench showing editable prompts, folders and per-prompt copy buttons](docs/images/browse.jpg)
+<p align="center">
+  <a href="#english">English</a> · <a href="#中文">简体中文</a> ·
+  <a href="https://github.com/QiushanHuang/PromptShelf/releases/tag/v0.12.5">v0.12.5</a> ·
+  macOS 14+ · Apple Silicon · <a href="LICENSE">MIT</a>
+</p>
 
-## Try it in a minute
+<p align="center">
+  <a href="https://github.com/QiushanHuang/PromptShelf/releases/download/v0.12.5/PromptShelf-0.12.5-macos-arm64.dmg"><strong>Download DMG · 下载安装包</strong></a>　·　
+  <a href="https://github.com/QiushanHuang/PromptShelf/releases/download/v0.12.5/PromptShelf-0.12.5-macos-arm64.zip">ZIP</a>　·　
+  <a href="https://github.com/QiushanHuang/PromptShelf/releases/download/v0.12.5/SHA256SUMS.txt">SHA-256</a>　·　
+  <a href="docs/releases/v0.12.5.md">What’s new · 更新说明</a>
+</p>
 
-1. Open the DMG and drag **PromptShelf** to **Applications**. The v0.12.0 download is for Apple Silicon Macs running macOS 14 or later. The interface is in Simplified Chinese.
-2. Launch the app. Choose **新建提示词** to write your first prompt. Or [download Starter.json](https://github.com/QiushanHuang/PromptShelf/releases/download/v0.12.0/Starter.json), choose **导入**, and keep **保留原分类与置顶** enabled.
-3. Press **⇧⌘P**, type `U3`, and press **Return**. The sample has a Chinese title and an English body. Paste it into any editor with **⌘V**.
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/notch-tour.png">
+    <img src="docs/images/notch-tour.gif" width="100%" alt="PromptShelf tour. Hover to preview, search for U3 and copy it, edit a prompt, then adjust notch motion. 悬停预览、搜索 U3 并复制、原地编辑和调整刘海动效。">
+  </picture>
+  <br>
+  <sub>Illustrated tour · 功能演示　<a href="docs/images/notch-tour.png">Still image · 静态图</a>　·　<a href="#screens">Screenshots · 实际界面</a>　·　<a href="https://github.com/QiushanHuang/PromptShelf/releases/download/v0.12.5/Starter.json">12 sample prompts · 12 条示例</a></sub>
+</p>
 
-> [!IMPORTANT]
-> The download is ad-hoc signed and has not been notarized by Apple. Verify the [SHA-256 checksums](https://github.com/QiushanHuang/PromptShelf/releases/download/v0.12.0/SHA256SUMS.txt) before opening it. If macOS blocks a trusted copy, follow [Apple’s instructions](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac). You can also [build from source](docs/BUILD.md).
+## English
 
-## From a shortcut to a full editor
+PromptShelf keeps your prompts on your Mac. Use **⇧⌘P** or the menu bar on any display. On a MacBook with a notch, hover at its lower edge to browse without taking keyboard focus. The interface is in **Simplified Chinese**. No account or AI service is required.
 
-| At the notch | From any Mac menu bar |
-|:---:|:---:|
-| <img src="docs/images/notch.jpg" width="362" alt="Notch panel with topic filters and five numbered results"> | <img src="docs/images/launcher.jpg" width="502" alt="Search panel with nested folders, matches and a preview"> |
-| Hover over a title to read the full text in a floating window. **⌘1–5** copies one of the first five matches. | Search titles, text, tags and categories. Use **↑ ↓** to select and **Return** to copy. |
+### Try it with one prompt
 
-The notch follows the camera cutout when collapsed. The menu bar and configurable shortcut also work on displays without a notch. Change the activation mode in **设置 → 灵动岛**.
+The [download][dmg] is ad-hoc signed and has not been notarized by Apple. Check its [SHA-256][sums] before opening. See [Apple’s guidance][apple-en] or [build from source](docs/BUILD.md).
 
-**Write longer prompts.** Use **⌘1** in the workbench for split editing, Markdown preview and nested folders. Changes save automatically. An incomplete entry stays in drafts.
+1. Open the DMG, drag **PromptShelf** into **Applications**, then launch it. Choose **新建提示词** to write your own prompt. To follow the demo, click **导入**, select [Starter.json][starter] and keep **保留原分类与置顶** checked.
+2. With the samples loaded, press **⇧⌘P**, type `U3`, and press **Return**. Paste with **⌘V**. The English template still contains `{{Prompt}}`.
+3. To fill that placeholder for one use, open **工作台**, find `U3` and choose **填写变量** or the **{ }** button. Enter your text and choose **复制填好的正文**. The saved template stays intact.
 
-![Split editor with an editable title, folder, tags, formatting and preview controls](docs/images/editor.jpg)
+**Updating from 0.12.0?** Quit PromptShelf and replace the app in Applications. Your library stays in place. [Upgrade notes and backup steps](docs/releases/v0.12.5.md#upgrade)
 
-**Scan several prompts.** Switch to **⌘2** to edit cards in place. Put a variable like `{{audience}}` in a prompt, then use the braces button to fill it for a single copy. The template stays intact.
+### From the notch to the workbench
 
-**Organize in batches.** Filter, select multiple saved prompts, then choose their destination. Undo the last batch move during the same session. Save related links, tools, skills and notes in **资料库**.
+| Task | How |
+| --- | --- |
+| Read before copying | Hover over a title at the notch. Scroll with the wheel or trackpad. The preview follows the row where you stop. Click inside to keep the panel open. |
+| Copy by position | With the notch panel focused, press **⌘1–5** for the numbered matches. In the quick panel use **↑ ↓** and **Return**. |
+| Edit several short prompts | In **工作台**, press **⌘2** for **浏览**. Edit titles and bodies in place. Changes save automatically. |
+| Write a longer template | Press **⌘1** for the split editor, Markdown preview and focus mode. Incomplete entries stay in **草稿**. |
+| Organize a collection | Use **批量归类** to move several prompts. Undo the last move in the same session. Keep links, tools, skills and notes in **资料库**. |
 
-[Batch organization](docs/images/organize.jpg) · [Preferences](docs/images/settings.jpg) · [Release notes](CHANGELOG.md)
+In **设置 → 快速调用**, change the global shortcut or choose hover, click or off for the notch. **灵动岛动画** lets you preview four motion presets, tune your own or turn animation off. [See the controls](docs/images/motion-light.png)
 
-## Keyboard shortcuts
+**Data and permissions.** Copying needs no Accessibility access. **⇧Return** uses it for automatic paste. The local library lives at `~/Library/Application Support/PromptShelf/promptly.sqlite`. JSON exports include saved prompts and folders. Use **设置 → 完整备份与恢复** to keep drafts and reference records too.
 
-| Where | Keys | Action |
-|---|---|---|
-| Anywhere | ⇧⌘P | Open the quick panel. Change this in **设置 → 全局快捷键**. |
-| Quick panel or notch | ↵ / ⇧↵ | Copy / copy and paste into the previous application |
-| Notch | ⌘1–5 | Copy the corresponding result |
-| Workbench | ⌘1 / ⌘2 | Split editor / continuous browsing |
-| Workbench | ⌘F / ⌘K | Filter the current list / search across the library |
-| Workbench | ⌘N / ⌘↵ | New prompt / copy the selected body |
+## 中文
 
-## Local data and permissions
-
-- The library starts empty. Screenshots use sample data. No account or model API key is needed. PromptShelf stores and copies text locally.
-- Ordinary copying works without Accessibility access. Optional automatic paste uses macOS Accessibility permission. Opening a saved web link uses your browser.
-- The public build uses `~/Library/Application Support/PromptShelf/promptly.sqlite`. Use **设置 → 完整备份与恢复** for a complete backup. The JSON export contains saved prompts and folders. Drafts and reference records require the full backup.
-- [Build and test](docs/BUILD.md) · [Licenses and attribution](docs/ACKNOWLEDGMENTS.md) · [Report an issue](https://github.com/QiushanHuang/PromptShelf/issues)
-
----
-
-<a id="中文"></a>
-
-## PromptShelf · 提示词管理工具
-
-在菜单栏或 MacBook 刘海里快速找提示词，悬停看全文，按回车复制。需要整理或长时间写作时，打开独立工作台。
-
-**[下载 Mac 安装包](https://github.com/QiushanHuang/PromptShelf/releases/download/v0.12.0/PromptShelf-0.12.0-macos-arm64.dmg)** · [ZIP](https://github.com/QiushanHuang/PromptShelf/releases/download/v0.12.0/PromptShelf-0.12.0-macos-arm64.zip) · [校验值](https://github.com/QiushanHuang/PromptShelf/releases/download/v0.12.0/SHA256SUMS.txt) · [12 条示例提示词](https://github.com/QiushanHuang/PromptShelf/releases/download/v0.12.0/Starter.json) · [English](#english)
-
-适用于 Apple 芯片 Mac，要求 macOS 14 或更高版本，界面为简体中文。安装包使用临时签名，未经 Apple 公证。请先核对 SHA-256 校验值。若系统拦截，请参阅 [Apple 的说明](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)，也可[从源码构建](docs/BUILD.md)。
+写东西时，按 **⇧⌘P** 搜索，回车复制。想先看看正文，把鼠标停在 MacBook 刘海下沿，滑到需要的那条即可。没有刘海的显示器也能用菜单栏和快捷键。提示词保存在本机，无需账号或模型密钥。
 
 ### 第一次使用
 
-1. 将 **PromptShelf.app** 拖进「应用程序」并打开。第一次启动时会显示工作台。
-2. 选「新建提示词」，或下载上方示例库，点「导入」并勾选「保留原分类与置顶」。
-3. 按 **⇧⌘P**，输入 `U3` 找到「改写提示词，只返回新版」。按回车复制，回到需要输入的地方按 **⌘V** 粘贴。
+[安装包][dmg] 适用于搭载 Apple 芯片、运行 macOS 14 或更高版本的 Mac。界面为简体中文。安装包使用临时签名，未经 Apple 公证，请先[核对 SHA-256][sums]。若系统拦截，可查看 [Apple 的说明][apple-zh]，也可[从源码构建](docs/BUILD.md#本地构建)。
 
-<p align="center"><img src="docs/images/notch.jpg" width="440" alt="刘海面板中的常用指令、项目工作流、置顶和最近使用"></p>
+1. 将 **PromptShelf** 拖入「应用程序」并打开。首次启动是空库，可以点「新建提示词」，或通过「导入」选择 [Starter.json][starter]，勾选「保留原分类与置顶」。
+2. 导入示例后，按 **⇧⌘P**，输入 `U3`，回车复制「改写提示词，只返回新版」。按 **⌘V** 粘贴，英文模板里仍保留 `{{Prompt}}`。
+3. 只想替换这一次的内容，可以在「工作台」找到 `U3`，点「填写变量」或 **{ }**，输入原文后点「复制填好的正文」。下次打开，模板仍是原样。
 
-### 快速取用
+**从 0.12.0 升级**　退出旧版，用新版替换「应用程序」中的 PromptShelf 即可。原库继续沿用，无需重新导入。[查看升级与备份步骤](docs/releases/v0.12.5.md#升级)
 
-- **刘海**　收起时贴合物理刘海。鼠标停在标题上会浮出正文，长文可以滚动。按 **⌘1–5** 直接复制前五条中的对应条目。
-- **菜单栏和快捷键**　没有刘海也能用。按 **↑ ↓** 选择，**回车** 复制，**⇧回车** 可自动粘贴。只有自动粘贴需要辅助功能权限。
-- **分类**　示例库演示「常用指令」与「项目工作流」两个快捷入口。保留这两个顶层名称即可沿用对应筛选，其他分类都能从「全库」进入。
+### 平时怎么用
 
-### 写作和整理
+| 想做的事 | 操作 |
+| --- | --- |
+| 先看正文再复制 | 悬停展开刘海，滚轮和触控板都能上下滑。滑动时预览收起，停下后显示指针所在行。点面板内部可保持展开。 |
+| 快速复制某一条 | 点击刘海面板后按 **⌘1–5** 复制对应编号。快捷面板里用 **↑ ↓** 选择，按 **回车** 复制。 |
+| 连续修改短提示词 | 工作台按 **⌘2** 进入「浏览」，直接修改标题和正文，自动保存。 |
+| 写长文和模板 | **⌘1** 切到「分栏」，可预览 Markdown、专注编辑。未写完的内容保留在草稿里。 |
+| 整理分类和资料 | **⌘F** 筛选当前列表，**⌘K** 全局查找。「批量归类」支持撤销本次会话的上一次移动。工具、技能和网页可收进「资料库」。 |
 
-| 想做什么 | 在工作台里操作 |
-|---|---|
-| 翻看并修改短提示词 | **⌘2** 连续浏览，直接编辑标题和正文 |
-| 写长提示词 | **⌘1** 分栏编辑，支持 Markdown 预览、专注模式和自动保存 |
-| 找一段熟悉的内容 | **⌘F** 筛选当前列表，**⌘K** 查找提示词、分类、资料和操作 |
-| 重复使用一个模板 | 写入 `{{目标读者}}` 等变量，用花括号按钮填写后复制 |
-| 整理整批提示词 | 点工具栏的「批量归类」，勾选条目，选择目标分类。当前会话可撤销上一次移动 |
-| 保存技能与网页 | 在「资料库」记录工具、技能、链接和操作步骤 |
+在「设置 → 快速调用」中修改全局快捷键，或将灵动岛设为悬停展开、点击展开、关闭。打开「灵动岛动画」可以重播预览、选择四种预设、微调回弹和时长，或关闭动画。[查看动效设置](docs/images/motion-dark.png)
 
-![多选后按目标分类整理提示词](docs/images/organize.jpg)
+**数据与权限**　普通复制无需辅助功能权限，**⇧回车** 自动粘贴时才需要。JSON 导出包含已保存的提示词和分类。如需保留草稿和资料库记录，请用「设置 → 完整备份与恢复 → 整库备份」。
 
-公开版从空库开始，截图使用示例数据。数据保存在本机，不需要账号或模型密钥。JSON 导出用于迁移已保存的提示词和分类。草稿及资料请通过「设置 → 完整备份与恢复」一同备份。
+<details>
+<summary>Keyboard shortcuts · 快捷键速查</summary>
 
-[设置界面](docs/images/settings.jpg) · [开发与验证](docs/BUILD.md) · [版本记录](CHANGELOG.md) · [许可与致谢](docs/ACKNOWLEDGMENTS.md) · [反馈问题](https://github.com/QiushanHuang/PromptShelf/issues)
+| Where · 位置 | Keys · 按键 | Action · 操作 |
+| --- | --- | --- |
+| Anywhere · 全局 | ⇧⌘P | Open the quick panel · 唤出快捷面板 |
+| Quick panel or focused notch · 快捷面板或已聚焦的刘海 | ↑ ↓ / ↵ / Esc | Select, copy, close · 选择、复制、收起 |
+| Quick panel or focused notch · 快捷面板或已聚焦的刘海 | ⇧↵ | Copy and paste into the previous app · 复制并粘贴到原应用 |
+| Notch · 刘海 | ⌘1–5 | Copy a numbered result · 复制对应编号 |
+| Workbench · 工作台 | ⌘1 / ⌘2 | Split editor / card view · 分栏 / 浏览 |
+| Workbench · 工作台 | ⌘F / ⌘K | Filter this list / search everywhere · 筛选列表 / 全局查找 |
+| Workbench · 工作台 | ⌘N / ⌘↵ | New prompt / copy body · 新建提示词 / 复制正文 |
 
-基于 [Promptly](https://github.com/nabobery/Promptly) 开发，遵循 [MIT 许可](LICENSE)。Built on Promptly, with upstream credits retained.
+</details>
+
+<a id="screens"></a>
+
+## Screenshots · 实际界面
+
+| Notch · 刘海快取 | Quick panel · 快捷面板 |
+| :---: | :---: |
+| <img src="docs/images/notch.jpg" width="360" alt="Notch results with category filters and numbered shortcuts · 分类和编号快捷键"> | <img src="docs/images/launcher.jpg" width="500" alt="Search results with the selected prompt in full · 搜索与正文预览"> |
+
+**Browse and edit in place · 连续浏览与原地编辑**
+
+![Workbench with compact editable prompts, nested folders and copy buttons · 工作台内的多级分类和可编辑卡片](docs/images/browse.jpg)
+
+<details>
+<summary>Split editor, batch moves and motion settings · 分栏编辑、批量归类与动效设置</summary>
+
+![Split editor with folder, tags and Markdown controls · 分栏编辑](docs/images/editor.jpg)
+
+![Move selected prompts to one folder · 批量归类](docs/images/organize.jpg)
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/motion-dark.png">
+    <img src="docs/images/motion-light.png" width="520" alt="Four motion presets, custom timing and replay · 展开、收起、回弹和悬停时间">
+  </picture>
+</p>
+</details>
+
+Screenshots use sample data. The [starter library][starter] has 12 prompts. 截图使用演示数据。示例库含 12 条提示词，「常用指令」和「项目工作流」会在刘海里显示为快捷分类，其他分类可从「全库」访问。
+
+[Build and test · 构建与测试](docs/BUILD.md) · [Changelog · 版本记录](CHANGELOG.md) · [Report an issue · 反馈问题](https://github.com/QiushanHuang/PromptShelf/issues)
+
+Based on [Promptly](https://github.com/nabobery/Promptly) by Avinash Changrani. 基于 Promptly 开发，沿用 [MIT 许可](LICENSE)。[Credits · 致谢](docs/ACKNOWLEDGMENTS.md)
+
+[dmg]: https://github.com/QiushanHuang/PromptShelf/releases/download/v0.12.5/PromptShelf-0.12.5-macos-arm64.dmg
+[sums]: https://github.com/QiushanHuang/PromptShelf/releases/download/v0.12.5/SHA256SUMS.txt
+[starter]: https://github.com/QiushanHuang/PromptShelf/releases/download/v0.12.5/Starter.json
+[apple-en]: https://support.apple.com/en-us/102445
+[apple-zh]: https://support.apple.com/zh-cn/102445

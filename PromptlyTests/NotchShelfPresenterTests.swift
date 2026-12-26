@@ -200,10 +200,176 @@ final class NotchShelfPresenterTests: XCTestCase {
         XCTAssertFalse(panel.canBecomeKey)
         XCTAssertFalse(try XCTUnwrap(model).isSearching)
     }
+}
+
+extension NotchShelfPresenterTests {
+    func test_reducedMotionNeverLeavesAnInvisibleExpandedWindow() async throws {
+        let panel = try makePresenter(mode: .click, reduceMotion: true)
+        let closed = panel.frame
+        let tracking = try XCTUnwrap(panel.contentView as? NotchTrackingView)
+        _ = try isolatedHover(in: tracking)
+        await waitUntil { self.entry(in: tracking) != nil }
+        try XCTUnwrap(entry(in: tracking)).performClick(nil)
+        XCTAssertNil(tracking.layer?.mask)
+        XCTAssertEqual(panel.frame.width, 440)
+        XCTAssertTrue(panel.hasShadow)
+        panel.onKey?(53, false)
+        XCTAssertEqual(panel.frame, closed)
+        XCTAssertNil(tracking.layer?.mask)
+        XCTAssertFalse(panel.isKeyWindow)
+    }
+
+    func test_pasteReleasesKeyboardImmediatelyEvenDuringReveal() async throws {
+        let panel = try makePresenter(mode: .click)
+        let closed = panel.frame
+        let tracking = try XCTUnwrap(panel.contentView as? NotchTrackingView)
+        _ = try isolatedHover(in: tracking)
+        await waitUntil { self.entry(in: tracking) != nil }
+        try XCTUnwrap(entry(in: tracking)).performClick(nil)
+        XCTAssertNotNil(tracking.layer?.mask)
+        XCTAssertTrue(panel.isKeyWindow)
+        // This is the synchronous callback the paste service runs before posting input.
+        try XCTUnwrap(model).dismiss()
+        XCTAssertFalse(panel.isKeyWindow)
+        XCTAssertNil(tracking.layer?.mask)
+        XCTAssertEqual(panel.frame, closed)
+        await pause(360_000_000)
+        XCTAssertFalse(panel.hasShadow)
+        XCTAssertEqual(panel.frame, closed)
+    }
+
+    func test_livePresenterPicksUpDisabledThenCustomMotionWithoutRestarting() async throws {
+        let panel = try makePresenter(mode: .click)
+        let settings = try XCTUnwrap(settings)
+        let closed = panel.frame
+        let tracking = try XCTUnwrap(panel.contentView as? NotchTrackingView)
+        _ = try isolatedHover(in: tracking)
+        settings.notchMotion.preset = .off
+        await waitUntil { self.entry(in: tracking) != nil }
+        try XCTUnwrap(entry(in: tracking)).performClick(nil)
+        XCTAssertEqual(panel.frame.width, 440)
+        XCTAssertNil(tracking.layer?.mask)
+        panel.onKey?(53, false)
+        XCTAssertEqual(panel.frame, closed)
+
+        settings.notchMotion.tune(\.opening, value: 525)
+        settings.notchMotion.tune(\.closing, value: 285)
+        settings.notchMotion.tune(\.elasticity, value: 65)
+        await waitUntil { self.entry(in: tracking) != nil }
+        try XCTUnwrap(entry(in: tracking)).performClick(nil)
+        // The duration assertion needs a *full* reveal before Escape. An
+        // unrelated app taking focus would otherwise start a shorter fold.
+        // Native resignKey dispatch is covered independently.
+        let dismiss = try XCTUnwrap(panel.onDismiss)
+        panel.onDismiss = nil
+        defer { panel.onDismiss = dismiss }
+        let open = try XCTUnwrap(tracking.layer?.mask?.animation(forKey: "shelf.aperture") as? CAKeyframeAnimation)
+        XCTAssertEqual(open.duration, 0.525, accuracy: 0.0001)
+        let heights = try XCTUnwrap(open.values as? [CGPath]).map { $0.boundingBoxOfPath.height }
+        XCTAssertTrue(zip(heights, heights.dropFirst()).contains { $0 > $1 })
+        await waitUntil { panel.hasShadow && tracking.layer?.mask == nil }
+        XCTAssertEqual(panel.frame.width, 440)
+        panel.onKey?(53, false)
+        let close = try XCTUnwrap(tracking.layer?.mask?.animation(forKey: "shelf.aperture"))
+        XCTAssertEqual(close.duration, 0.285, accuracy: 0.0001)
+        await waitUntil { panel.frame == closed }
+    }
+
+    func test_liveMaskAdvancesFromTheTopAndIsRemovedAtBothEnds() async throws {
+        let panel = try makePresenter()
+        let closed = panel.frame
+        let tracking = try XCTUnwrap(panel.contentView as? NotchTrackingView)
+        let hover = try isolatedHover(in: tracking)
+        hover(true)
+        await waitUntil { tracking.layer?.mask is CAShapeLayer }
+        let surface = try XCTUnwrap(tracking.layer)
+        let mask = try XCTUnwrap(surface.mask as? CAShapeLayer)
+        XCTAssertEqual(mask.bounds.size, panel.frame.size)
+        XCTAssertEqual(mask.path?.boundingBoxOfPath.size, closed.size)
+        let editor = try XCTUnwrap(tracking.subviews.compactMap { $0 as? NotchShelfHostingView }.first)
+        let layer = try XCTUnwrap(editor.layer)
+        XCTAssertNotNil(layer.animation(forKey: "shelf.text"))
+        XCTAssertNotNil(layer.animation(forKey: "shelf.lift"))
+        var steps: [CGRect] = []
+        let deadline = ContinuousClock.now + .seconds(2)
+        while surface.mask != nil, ContinuousClock.now < deadline {
+            if let frame = mask.presentation()?.path?.boundingBoxOfPath,
+               frame.height > closed.height, frame.height < panel.frame.height {
+                steps.append(frame)
+                if surface.isGeometryFlipped {
+                    XCTAssertEqual(frame.minY, 0, accuracy: 0.5)
+                } else {
+                    XCTAssertEqual(frame.maxY, panel.frame.height, accuracy: 0.5)
+                }
+            }
+            await pause(8_000_000)
+        }
+        XCTAssertGreaterThan(steps.count, 2, "The actual panel must show intermediate shapes")
+        XCTAssertNil(surface.mask)
+        XCTAssertNil(layer.animation(forKey: "shelf.text"))
+        XCTAssertNil(layer.animation(forKey: "shelf.lift"))
+        XCTAssertTrue(panel.hasShadow)
+        XCTAssertEqual(panel.frame.maxY, closed.maxY, accuracy: 0.5)
+        hover(false)
+        await waitUntil { surface.mask != nil }
+        await waitUntil { panel.frame == closed }
+        XCTAssertNil(surface.mask)
+        XCTAssertFalse(panel.hasShadow)
+        XCTAssertFalse(panel.acceptsMouseMovedEvents)
+    }
+
+    func test_reenterDuringCloseContinuesFromTheVisibleSize() async throws {
+        let panel = try makePresenter()
+        let closed = panel.frame
+        let tracking = try XCTUnwrap(panel.contentView as? NotchTrackingView)
+        let hover = try isolatedHover(in: tracking)
+        hover(true)
+        await waitUntil { panel.hasShadow && tracking.layer?.mask == nil }
+        hover(false)
+        await waitUntil { tracking.layer?.mask != nil }
+        await pause(48_000_000)
+        let mask = try XCTUnwrap(tracking.layer?.mask as? CAShapeLayer)
+        let previous = try XCTUnwrap(mask.presentation()?.path?.boundingBoxOfPath)
+        hover(true)
+        let reversed = try XCTUnwrap(tracking.layer?.mask as? CAShapeLayer)
+        let first = try XCTUnwrap(reversed.path?.boundingBoxOfPath)
+        XCTAssertEqual(first.height, previous.height, accuracy: 5)
+        XCTAssertGreaterThan(first.height, closed.height)
+        await waitUntil { tracking.layer?.mask == nil }
+        await pause(150_000_000)
+        XCTAssertEqual(panel.frame.width, 440)
+        XCTAssertFalse(panel.canBecomeKey)
+        hover(false)
+        await waitUntil { panel.frame == closed }
+    }
+
+    func test_escapeDuringRevealCancelsOpeningAndHideCancelsAnyCompletion() async throws {
+        let panel = try makePresenter(mode: .click)
+        let closed = panel.frame
+        let tracking = try XCTUnwrap(panel.contentView as? NotchTrackingView)
+        _ = try isolatedHover(in: tracking)
+        await waitUntil { self.entry(in: tracking) != nil }
+        try XCTUnwrap(entry(in: tracking)).performClick(nil)
+        XCTAssertNotNil(tracking.layer?.mask)
+        await pause(60_000_000)
+        panel.onKey?(53, false)
+        await waitUntil { panel.frame == closed }
+        await pause(320_000_000)
+        XCTAssertFalse(panel.hasShadow)
+        XCTAssertNil(tracking.layer?.mask)
+        await waitUntil { self.entry(in: tracking) != nil }
+        try XCTUnwrap(entry(in: tracking)).performClick(nil)
+        presenter?.hide()
+        await pause(400_000_000)
+        XCTAssertNil(tracking.layer?.mask)
+        XCTAssertFalse(panel.isVisible)
+        XCTAssertFalse(panel.hasShadow)
+    }
 
     private func makePresenter(
         mode: NotchActivationMode = .hover,
-        delayedSearch: Bool = false
+        delayedSearch: Bool = false,
+        reduceMotion: Bool = false
     ) throws -> NotchShelfWindow {
         let database = try TestDatabaseHelper.makeTestDatabase()
         let name = "NotchShelfPresenterTests.\(UUID().uuidString)"
@@ -223,7 +389,7 @@ final class NotchShelfPresenterTests: XCTestCase {
             }
         )
         self.model = model
-        let presenter = NotchShelfPresenter(viewModel: model, settings: settings)
+        let presenter = NotchShelfPresenter(viewModel: model, settings: settings, reduceMotion: { reduceMotion })
         self.presenter = presenter
         let before = Set(NSApp.windows.map(ObjectIdentifier.init))
         presenter.show(onActivate: {})

@@ -153,9 +153,66 @@ final class PromptIslandRenderingTests: XCTestCase {
 
         XCTAssertNotNil(element("settings.notchEnabled", in: host))
         XCTAssertNotNil(element("settings.notchActivationMode", in: host))
+        XCTAssertNotNil(element("settings.openNotchMotion", in: host))
         XCTAssertNotNil(element("settings.dismissAfterCopy", in: host))
         XCTAssertFalse(settings.notchEnabled)
         try assertRendered(host, expectedSize: NSSize(width: 460, height: 380), name: "general-settings")
+    }
+
+    func test_notchMotionPageRendersBothAppearancesWithNamedControls() async throws {
+        let settings = AppSettings(userDefaults: try XCTUnwrap(defaults))
+        settings.notchEnabled = true
+        for scheme in [ColorScheme.light, .dark] {
+            let size = CGSize(width: 520, height: 440)
+            let host = hostView(
+                NotchMotionSettingsView(settings: settings)
+                    .background(Color(nsColor: .windowBackgroundColor))
+                    .environment(\.colorScheme, scheme),
+                size: size
+            )
+            await waitUntil(host: host) { self.element("settings.motion.opening", in: host) != nil }
+            for id in ["preset", "opening", "closing", "elasticity", "hover", "reset"] {
+                XCTAssertNotNil(element("settings.motion.\(id)", in: host), "Missing \(id)")
+            }
+            let replay = element("settings.motion.replay", in: host)
+            XCTAssertEqual(replay == nil, NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+            try assertRendered(host, expectedSize: size, name: "motion-settings-\(scheme)")
+        }
+    }
+
+    func test_animationTabIsReachableFromNativeSettingsAndReflectsDisabledControls() async throws {
+        let settings = AppSettings(userDefaults: try XCTUnwrap(defaults))
+        let state = AppState(
+            dbWriter: try XCTUnwrap(database),
+            settings: settings,
+            launcher: RenderingLauncher(),
+            hotkeys: RenderingHotkeys()
+        )
+        defer { state.terminate() }
+        let size = CGSize(width: 520, height: 440)
+        let window = SettingsView.makeWindow(state: state)
+        windows.append(window)
+        let host = try XCTUnwrap(window.contentView)
+        // AppKit can include the title bar until the first layout pass.
+        XCTAssertEqual(host.bounds.width, size.width)
+        XCTAssertGreaterThanOrEqual(host.bounds.height, size.height)
+        window.orderFront(nil)
+        await waitUntil(host: host) { self.element("settings.openNotchMotion", in: host) != nil }
+        try assertRendered(host, expectedSize: size, name: "settings-native-general")
+        settings.currentSettingsPane = try XCTUnwrap(SettingsPane(rawValue: "notch"))
+        await waitUntil(host: host) { self.element("settings.motion.opening", in: host) != nil }
+        XCTAssertEqual(element("settings.motion.hover", in: host)?.isAccessibilityEnabled(), false)
+        settings.notchEnabled = true
+        settings.notchMotion.preset = .off
+        await waitUntil(host: host) {
+            self.element("settings.motion.elasticity", in: host)?.isAccessibilityEnabled() == false
+        }
+        XCTAssertEqual(element("settings.motion.hover", in: host)?.isAccessibilityEnabled(), true)
+        settings.notchMotion.tune(\.elasticity, value: 68)
+        await waitUntil(host: host) {
+            self.element("settings.motion.elasticity", in: host)?.isAccessibilityEnabled() == true
+        }
+        try assertRendered(host, expectedSize: size, name: "settings-native-custom")
     }
 
     func test_noMatchesOffersClearSearchAndKeepsSearchAccessible() async throws {

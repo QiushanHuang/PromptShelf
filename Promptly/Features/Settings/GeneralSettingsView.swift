@@ -98,6 +98,21 @@ struct GeneralSettingsView: View {
                 .accessibilityIdentifier("settings.notchActivationMode")
                 .onChange(of: settings.notchActivationMode) { appState.notch?.configurationChanged() }
 
+                LabeledContent("灵动岛动画") {
+                    Button {
+                        settings.currentSettingsPane = .notch
+                    } label: {
+                        HStack(spacing: 5) {
+                            Text(settings.notchMotion.preset.title)
+                            Image(systemName: "chevron.right").font(.caption)
+                        }
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("settings.openNotchMotion")
+                    .accessibilityLabel("调整灵动岛动画")
+                    .accessibilityValue(settings.notchMotion.preset.title)
+                }
+
                 Toggle("复制后收起面板", isOn: $settings.dismissAfterCopy)
                     .accessibilityIdentifier("settings.dismissAfterCopy")
             }

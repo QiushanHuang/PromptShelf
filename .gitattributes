@@ -5,3 +5,4 @@ Promptly/Resources/PromptShelf-Workspace.html linguist-generated -whitespace
 Promptly/Resources/WORKSPACE_NOTICES.txt linguist-generated
 *.png binary
 *.jpg binary
+*.gif binary

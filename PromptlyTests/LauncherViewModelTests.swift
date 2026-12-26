@@ -103,6 +103,7 @@ final class LauncherViewModelTests: XCTestCase {
             pasteService: pasteService
         )
         sut.onDismiss = { dismissCount += 1 }
+        sut.onCopyDismiss = { XCTFail("Paste must not wait for the copy animation") }
         sut.results = [SearchResult(prompt: prompt, rank: 0, folderPath: nil)]
         sut.selectedResultId = prompt.id
 
@@ -136,11 +137,13 @@ final class LauncherViewModelTests: XCTestCase {
     func test_cleanup_clearsCallbacks() throws {
         let sut = try makeSUT()
         sut.onDismiss = {}
+        sut.onCopyDismiss = {}
         sut.onEditPrompt = { _ in }
 
         sut.cleanup()
 
         XCTAssertNil(sut.onDismiss)
+        XCTAssertNil(sut.onCopyDismiss)
         XCTAssertNil(sut.onEditPrompt)
     }
 
@@ -439,6 +442,23 @@ final class LauncherViewModelTests: XCTestCase {
 
         XCTAssertFalse(sut.showCopyConfirmation)
         await gate.releaseNext()
+    }
+
+    func test_copyRetainsTheSelectionUntilTheShelfFinishesClosing() async throws {
+        let sut = try makeSUT(dismissAfterCopy: true, incrementUseCountAction: { _ in })
+        let selected = selectFeedbackPrompt(in: sut, name: "Visible while closing")
+        var closing = false
+        var dismissed = false
+        sut.onCopyDismiss = { closing = true }
+        sut.onDismiss = { dismissed = true }
+        sut.copySelected()
+        await waitUntil { closing }
+        XCTAssertFalse(dismissed)
+        XCTAssertEqual(sut.selectedResultId, selected)
+        XCTAssertFalse(sut.results.isEmpty)
+        sut.dismiss()
+        XCTAssertTrue(dismissed)
+        XCTAssertTrue(sut.results.isEmpty)
     }
 
     func test_copy_dismissAndReopen_oldTimerCannotDismissNewPresentation() async throws {

@@ -11,8 +11,6 @@ struct NotchShelfView: View {
     let onClose: () -> Void
     var preview: NotchPreviewPresenter?
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var revealed = false
     @FocusState private var searchFocused: Bool
     @State private var libraryError: String?
     @State private var observationGeneration = 0
@@ -48,11 +46,6 @@ struct NotchShelfView: View {
         .preferredColorScheme(.dark)
         .environment(\.colorScheme, .dark)
         .task(id: observationGeneration) { await observeLibrary() }
-        .opacity(reduceMotion || revealed ? 1 : 0.84)
-        .offset(y: reduceMotion || revealed ? 0 : -5)
-        .onAppear {
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.14)) { revealed = true }
-        }
         .task(id: focusSearch) {
             guard focusSearch else { searchFocused = false; return }
             // The entry and the expanded shelf share an NSPanel. Let AppKit
@@ -178,6 +171,7 @@ struct NotchShelfView: View {
                         .id(result.id)
                     }
                 }
+                .background { NotchResultsAnchor().accessibilityHidden(true) }
             }
             .scrollIndicators(.automatic)
             .onChange(of: viewModel.selectedResultId) { _, selection in

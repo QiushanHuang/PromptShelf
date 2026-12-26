@@ -4,7 +4,16 @@ import SwiftUI
 /// The window is exactly the current shelf bounds, never a half-screen input surface.
 final class NotchShelfWindow: NSPanel {
     var allowsKeyboard = false
+    fileprivate weak var resultsAnchor: NSView?
+    private var gestureAxis: Axis?
+    var isShelfExpanded = false {
+        didSet {
+            acceptsMouseMovedEvents = isShelfExpanded
+            if !isShelfExpanded { gestureAxis = nil }
+        }
+    }
     var onDismiss: (() -> Void)?
+    weak var rowPreview: NotchPreviewPresenter?
     var onQuickCopy: ((Int) -> Void)?
     var onKey: ((UInt16, Bool) -> Void)?
 
@@ -35,6 +44,47 @@ final class NotchShelfWindow: NSPanel {
     override func resignKey() {
         super.resignKey()
         onDismiss?()
+    }
+
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .mouseMoved { rowPreview?.pointerMoved(to: event.locationInWindow) }
+        // The pointer is normally still over the camera when a hover opens
+        // the shelf. Forward the original gesture, preserving inertia and
+        // device preferences, without making the nonactivating panel key.
+        guard event.type == .scrollWheel, isShelfExpanded,
+              event.modifierFlags.isDisjoint(with: [.command, .control, .shift]),
+              let scroll = resultsAnchor?.enclosingScrollView, scroll.window === self,
+              routesToResults(event) else {
+            super.sendEvent(event)
+            return
+        }
+        // Leave events over the list on the normal AppKit path. Only
+        // redirect vertical gestures starting on the cap or other controls.
+        if scroll.bounds.contains(scroll.convert(event.locationInWindow, from: nil)) {
+            super.sendEvent(event)
+        } else {
+            scroll.scrollWheel(with: event)
+        }
+        if event.scrollingDeltaY != 0 {
+            rowPreview?.resultsMoved(in: scroll, at: event.locationInWindow)
+        }
+    }
+
+    private func routesToResults(_ event: NSEvent) -> Bool {
+        let dx = abs(event.scrollingDeltaX)
+        let dy = abs(event.scrollingDeltaY)
+        let phase = event.phase
+        let momentum = event.momentumPhase
+        if phase.isEmpty && momentum.isEmpty { return dy > 0 && dy >= dx }
+        if phase.contains(.began) || phase.contains(.mayBegin) { gestureAxis = nil }
+        // Stay on the first axis through diagonal movement and momentum.
+        // A zero-delta opening or closing sample still belongs to the gesture.
+        if gestureAxis == nil && (dx > 0 || dy > 0) { gestureAxis = dy >= dx ? .vertical : .horizontal }
+        let vertical = gestureAxis != .horizontal
+        if phase.contains(.cancelled) || momentum.contains(.ended) || momentum.contains(.cancelled) {
+            gestureAxis = nil
+        }
+        return vertical
     }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
@@ -83,6 +133,21 @@ final class NotchShelfHostingView: NSHostingView<AnyView> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
+/// Identify the vertical document explicitly. The horizontal topic strip
+/// has its own scroll view, even when both happen to be visible together.
+struct NotchResultsAnchor: NSViewRepresentable {
+    func makeNSView(context: Context) -> Marker { Marker(frame: .zero) }
+    func updateNSView(_ view: Marker, context: Context) { }
+
+    final class Marker: NSView {
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            (window as? NotchShelfWindow)?.resultsAnchor = self
+        }
+    }
+}
+
 struct NotchShelfGeometry: Equatable {
     let screenFrame: CGRect
     let headerHeight: CGFloat
@@ -99,7 +164,9 @@ struct NotchShelfGeometry: Equatable {
 
     init(screenFrame: CGRect, safeTop: CGFloat, left: CGRect? = nil, right: CGRect? = nil) {
         self.screenFrame = screenFrame
-        headerHeight = max(safeTop, 6)
+        // AppKit aligns a panel's height to whole points. A scaled display
+        // can report a half-point inset, so size both endpoints consistently.
+        headerHeight = max(safeTop.rounded(.up), 6)
         // The two auxiliary rectangles are in global screen coordinates.
         // Keep their fractional edges, even on a shifted or scaled display.
         guard safeTop > 0, let left, let right, right.minX > left.maxX,
@@ -119,10 +186,9 @@ struct NotchShelfGeometry: Equatable {
         guard var frame = cameraFrame else {
             return topFrame(width: 80, height: headerHeight + 4)
         }
-        // One point of invisible hit area below the camera lets the pointer
-        // reach the native button without adding a visible chin.
-        frame.origin.y -= 1
-        frame.size.height += 1
+        // Keep one hit point below the aligned cap, with no painted chin.
+        frame.size.height = headerHeight + 1
+        frame.origin.y = screenFrame.maxY - frame.height
         return frame
     }
 

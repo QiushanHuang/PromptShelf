@@ -9,7 +9,11 @@ struct NotchPreviewAnchor: NSViewRepresentable {
     let enabled: Bool
 
     func makeNSView(context: Context) -> RowTrackingView {
-        RowTrackingView(frame: .zero)
+        let view = RowTrackingView(frame: .zero)
+        // AppKit may report the entire scroll viewport as the visibleRect
+        // of an unclipped child. Each tracking area belongs to one row.
+        view.clipsToBounds = true
+        return view
     }
 
     func updateNSView(_ view: RowTrackingView, context: Context) {
@@ -60,12 +64,26 @@ struct NotchPreviewAnchor: NSViewRepresentable {
             if !inside { enterRow() }
         }
 
-        func enterRow() {
-            guard let prompt, let window, !visibleRect.isEmpty else { return }
+        func enterRow(afterScroll: Bool = false) {
+            let part = bounds.intersection(visibleRect)
+            guard let prompt, let window, !part.isEmpty else { return }
             inside = true
             guard enabled else { return }
-            let center = convert(NSPoint(x: visibleRect.midX, y: visibleRect.midY), to: nil)
-            preview?.enter(prompt, rowMidY: window.convertPoint(toScreen: center).y)
+            let center = convert(NSPoint(x: part.midX, y: part.midY), to: nil)
+            preview?.enter(prompt, rowMidY: window.convertPoint(toScreen: center).y, afterScroll: afterScroll)
+        }
+
+        // Tracking areas do not always deliver an enter on a stationary
+        // pointer. Resolve the visible row once, after the document settles.
+        static func row(at point: NSPoint, in view: NSView) -> RowTrackingView? {
+            guard !view.isHidden, view.visibleRect.contains(view.convert(point, from: nil)) else { return nil }
+            if let row = view as? RowTrackingView {
+                return row.bounds.contains(row.convert(point, from: nil)) ? row : nil
+            }
+            for subview in view.subviews {
+                if let found = row(at: point, in: subview) { return found }
+            }
+            return nil
         }
 
         func exitRow() {

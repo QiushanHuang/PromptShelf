@@ -2,7 +2,7 @@ import DynamicNotchKit
 import SwiftUI
 
 /// The camera area stays dark. Only the edge and the usable part of the
-/// window take on the desktop's tint. The material never owns a click.
+/// window take on the desktop's tint. Keep the glass behind the controls.
 struct NotchGlass<Outline: Shape>: View {
     let shape: Outline
     var cap: CGFloat = 0
@@ -61,7 +61,11 @@ struct NotchGlass<Outline: Shape>: View {
             }
         }
         .environment(\.colorScheme, .dark)
-        .allowsHitTesting(false)
+        // A nonactivating panel needs a continuous input surface. Making
+        // its glass click-through also passes wheel gestures between glyphs
+        // to the app below, before NSWindow can dispatch them.
+        .clipShape(shape)
+        .contentShape(shape)
         .accessibilityHidden(true)
     }
 
@@ -71,7 +75,6 @@ struct NotchGlass<Outline: Shape>: View {
         } else {
             ShelfWindowFrost()
                 .overlay(Color.black.opacity(idle ? 0.76 : 0.44))
-                .clipShape(shape)
         }
     }
 }

@@ -106,18 +106,31 @@ final class NotchPreviewPresenter {
     private weak var shelf: NotchShelfWindow?
     private var pending: Task<Void, Never>?
     private var currentRow: String?
+    private struct ScrollPause {
+        var point: NSPoint
+        var offset: CGFloat
+        var deadline: ContinuousClock.Instant
+    }
+    private var scrolling: ScrollPause?
     private(set) var displayedID: String?
     private(set) var panel: NotchPreviewPanel?
     private(set) var pointerInside = false
     var onPointerChange: ((Bool) -> Void)?
+    var suspended = false
 
     init(shelf: NotchShelfWindow) {
         self.shelf = shelf
     }
 
-    func enter(_ prompt: Prompt, rowMidY: CGFloat) {
+    func enter(_ prompt: Prompt, rowMidY: CGFloat, afterScroll: Bool = false) {
+        guard !suspended, scrolling == nil else { return }
         pending?.cancel()
         currentRow = prompt.id
+        if afterScroll {
+            pending = nil
+            present(prompt, rowMidY: rowMidY)
+            return
+        }
         let delay: UInt64 = displayedID == nil ? 80_000_000 : 24_000_000
         pending = Task { [weak self] in
             try? await Task.sleep(nanoseconds: delay)
@@ -133,12 +146,49 @@ final class NotchPreviewPresenter {
     }
 
     func leaveShelf() {
+        if scrolling != nil { dismiss(); return }
         if let currentRow { leave(currentRow) }
+    }
+
+    func pointerMoved(to point: NSPoint) {
+        scrolling?.point = point
+    }
+
+    /// A single task watches the quiet interval for each burst. AppKit may
+    /// still be coasting after the last input sample.
+    func resultsMoved(in list: NSScrollView, at point: NSPoint) {
+        guard !suspended, !pointerInside, let document = list.documentView,
+              document.frame.height > list.documentVisibleRect.height + 0.5 else { return }
+        let first = scrolling == nil
+        if first { dismiss() }
+        scrolling = ScrollPause(
+            point: point, offset: list.contentView.bounds.minY, deadline: .now + .milliseconds(95)
+        )
+        guard first else { return }
+        pending = Task { [weak self, weak list] in
+            while let deadline = self?.scrolling?.deadline {
+                do { try await Task.sleep(until: deadline, clock: .continuous) } catch { return }
+                guard !Task.isCancelled, let self, let latest = self.scrolling else { return }
+                guard let list, list.window === self.shelf, !self.suspended else { self.dismiss(); return }
+                if latest.deadline > .now { continue }
+                let offset = list.contentView.bounds.minY
+                if abs(offset - latest.offset) > 0.5 {
+                    self.scrolling?.offset = offset
+                    self.scrolling?.deadline = .now + .milliseconds(55)
+                    continue
+                }
+                self.scrolling = nil
+                self.pending = nil
+                NotchPreviewAnchor.RowTrackingView.row(at: latest.point, in: list)?.enterRow(afterScroll: true)
+                return
+            }
+        }
     }
 
     func dismiss() {
         pending?.cancel()
         pending = nil
+        scrolling = nil
         currentRow = nil
         displayedID = nil
         if panel?.parent != nil { panel?.clear() }

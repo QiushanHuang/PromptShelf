@@ -11,6 +11,9 @@ final class NotchShelfPresenter: NotchEntryPresenting {
     private var preview: NotchPreviewPresenter?
     private var shelfInside = false
     private var hosting: NotchShelfHostingView?
+    private var backdrop: NSHostingView<AnyView>?
+    private let motion = NotchShelfMotion()
+    private let reduceMotion: () -> Bool
     private var tracking: NotchTrackingView?
     private var geometry: NotchShelfGeometry?
     private var displayNumber: NSNumber?
@@ -23,7 +26,12 @@ final class NotchShelfPresenter: NotchEntryPresenting {
     private var openLibrary: (() -> Void)?
     private var rendering = false
 
-    init(viewModel: LauncherViewModel? = nil, settings: AppSettings? = nil) {
+    init(
+        viewModel: LauncherViewModel? = nil,
+        settings: AppSettings? = nil,
+        reduceMotion: @escaping () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    ) {
+        self.reduceMotion = reduceMotion
         self.settings = settings ?? AppSettings()
         self.viewModel = viewModel ?? LauncherViewModel()
     }
@@ -43,6 +51,7 @@ final class NotchShelfPresenter: NotchEntryPresenting {
         tracking.wantsLayer = true
         tracking.layer?.masksToBounds = true
         let hosting = NotchShelfHostingView(rootView: AnyView(EmptyView()))
+        hosting.wantsLayer = true
         hosting.sizingOptions = []
         hosting.frame = tracking.bounds
         hosting.appearance = NSAppearance(named: .darkAqua)
@@ -54,6 +63,7 @@ final class NotchShelfPresenter: NotchEntryPresenting {
         self.tracking = tracking
         let preview = NotchPreviewPresenter(shelf: panel)
         self.preview = preview
+        panel.rowPreview = preview
         tracking.onHover = { [weak self] inside in
             guard let self else { return }
             self.shelfInside = inside
@@ -65,19 +75,38 @@ final class NotchShelfPresenter: NotchEntryPresenting {
             self.hoverChanged(inside || self.shelfInside)
         }
         panel.onDismiss = { [weak self] in self?.collapse() }
-        panel.onQuickCopy = { [weak self] index in self?.viewModel.copyNotchResult(at: index) }
-        panel.onKey = { [weak self] key, shift in self?.handleKey(key, shift: shift) }
-        viewModel.onDismiss = { [weak self] in self?.collapse() }
-        mouseMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self, weak panel] event in
-            guard let self, let panel, event.window === panel else { return event }
-            if self.interaction.isExpanded { self.engage() }
-            return event
+        panel.onQuickCopy = { [weak self] index in
+            guard let self, self.interaction.isExpanded else { return }
+            self.viewModel.copyNotchResult(at: index)
         }
+        panel.onKey = { [weak self] key, shift in self?.handleKey(key, shift: shift) }
+        // A paste must hand focus back to the destination app synchronously.
+        viewModel.onDismiss = { [weak self] in self?.collapse(animated: false) }
+        viewModel.onCopyDismiss = { [weak self] in self?.collapse() }
+        startMonitoringClicks(on: panel)
         observeEnvironment()
         reposition()
     }
 
+    private func startMonitoringClicks(on panel: NotchShelfWindow) {
+        mouseMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self, weak panel] event in
+            guard let self, let panel, event.window === panel else { return event }
+            if self.motion.isClosing {
+                if let geometry = self.geometry,
+                   geometry.closedFrame.contains(panel.convertPoint(toScreen: event.locationInWindow)) {
+                    self.engage()
+                }
+                return nil
+            }
+            if self.interaction.isExpanded { self.engage() }
+            return event
+        }
+    }
+
     func hide() {
+        motion.cancel()
+        backdrop?.removeFromSuperview()
+        backdrop = nil
         intentTask?.cancel()
         intentTask = nil
         openLibrary = nil
@@ -90,6 +119,7 @@ final class NotchShelfPresenter: NotchEntryPresenting {
         observations.removeAll()
         workspaceObservations.removeAll()
         viewModel.onDismiss = nil
+        viewModel.onCopyDismiss = nil
         viewModel.dismiss()
         panel?.onDismiss = nil
         panel?.orderOut(nil)
@@ -102,10 +132,8 @@ final class NotchShelfPresenter: NotchEntryPresenting {
 
     func configurationChanged() {
         intentTask?.cancel()
-        let wasExpanded = interaction.isExpanded
         interaction.modeChanged(settings.notchActivationMode)
-        if wasExpanded && !interaction.isExpanded { resetContent() }
-        render()
+        render(animated: false)
         if interaction.pointerInside { hoverChanged(true) }
     }
 
@@ -114,8 +142,14 @@ final class NotchShelfPresenter: NotchEntryPresenting {
         if inside { interaction.entered() } else { interaction.exited() }
         NotchDiagnostic.record(inside ? "shelf.enter" : "shelf.exit")
         guard interaction.needsDelay(mode: settings.notchActivationMode) else { return }
+        if inside && motion.isClosing {
+            interaction.hoverElapsed(mode: settings.notchActivationMode)
+            if interaction.isExpanded { prepareContent(); render() }
+            return
+        }
+        let delay = inside ? settings.notchMotion.hoverDelay : 260
         intentTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: inside ? 250_000_000 : 300_000_000)
+            try? await Task.sleep(for: .milliseconds(delay))
             guard !Task.isCancelled, let self, self.openLibrary != nil else { return }
             let wasExpanded = self.interaction.isExpanded
             if inside {
@@ -124,7 +158,7 @@ final class NotchShelfPresenter: NotchEntryPresenting {
                 self.interaction.exitDelayElapsed()
             }
             if self.interaction.isExpanded != wasExpanded {
-                if self.interaction.isExpanded { self.prepareContent() } else { self.resetContent() }
+                if self.interaction.isExpanded { self.prepareContent() }
                 self.render()
             }
         }
@@ -151,22 +185,22 @@ final class NotchShelfPresenter: NotchEntryPresenting {
         // The first GRDB observation supplies the initial prompt and folder snapshot.
     }
 
-    private func collapse() {
+    private func collapse(animated: Bool = true) {
         guard !rendering, interaction.isExpanded else { return }
         intentTask?.cancel()
         interaction.dismiss()
-        resetContent()
-        render()
+        render(animated: animated)
     }
 
     private func resetContent() {
         preview?.dismiss()
         viewModel.onDismiss = nil
         viewModel.dismiss()
-        viewModel.onDismiss = { [weak self] in self?.collapse() }
+        viewModel.onDismiss = { [weak self] in self?.collapse(animated: false) }
     }
 
     private func handleKey(_ key: UInt16, shift: Bool) {
+        guard interaction.isExpanded else { return }
         switch key {
         case 53: collapse()
         case 125: viewModel.moveSelectionDown()
@@ -186,37 +220,94 @@ final class NotchShelfPresenter: NotchEntryPresenting {
         if !force, geometry == next, displayNumber == number, displayScale == screen.backingScaleFactor { return }
         intentTask?.cancel()
         interaction.dismiss()
-        resetContent()
         displayNumber = number
         displayScale = screen.backingScaleFactor
         geometry = next
-        render()
+        render(animated: false)
         panel?.orderFrontRegardless()
     }
+}
 
-    private func render() {
-        guard let panel, let hosting, let geometry else { return }
+extension NotchShelfPresenter {
+    private func render(animated: Bool = true) {
+        guard let panel, let hosting, let tracking, let geometry else { return }
         rendering = true
         defer { rendering = false }
         let expanded = interaction.isExpanded
         panel.allowsKeyboard = interaction.isEngaged
-        if !expanded, panel.isKeyWindow {
+        panel.isShelfExpanded = expanded
+        preview?.suspended = !expanded
+        let preferences = settings.notchMotion
+        let moves = animated && !reduceMotion() && preferences.preset != .off
+        if !moves { motion.cancel() }
+
+        if expanded {
+            let starting = backdrop == nil || motion.isClosing
+            // One native resize. The housing is always laid out at full size,
+            // even while the mask only reveals the first few points.
+            resize(panel, to: geometry.expandedFrame)
+            if backdrop == nil { mountGlass(geometry, in: tracking, below: hosting) }
+            hosting.rootView = content(geometry: geometry)
+            guard starting, moves else {
+                if motion.target == nil { finishOpening() }
+                return
+            }
+        } else {
+            // A cached full-size AppKit shadow must not float below a shrinking mask.
+            panel.hasShadow = false
+            preview?.dismiss()
+            guard moves, backdrop != nil else { finishClosing(); return }
+        }
+
+        guard let surface = tracking.layer, let foreground = hosting.layer else {
+            if expanded { finishOpening() } else { finishClosing() }
+            return
+        }
+        motion.transition(
+            surface: surface,
+            foreground: foreground,
+            geometry: geometry,
+            parameters: preferences.parameters,
+            opening: expanded
+        ) { [weak self] in
+            guard let self, self.interaction.isExpanded == expanded else { return }
+            if expanded { self.finishOpening() } else { self.finishClosing() }
+        }
+        recordSettled(expanded: expanded)
+    }
+
+    private func mountGlass(_ geometry: NotchShelfGeometry, in tracking: NSView, below hosting: NSView) {
+        let glass = NotchGlass(
+            shape: NotchShape(topCornerRadius: 8, bottomCornerRadius: 27),
+            cap: geometry.headerHeight
+        )
+        let host = NSHostingView(rootView: AnyView(glass))
+        host.sizingOptions = []
+        host.frame = tracking.bounds
+        host.appearance = NSAppearance(named: .darkAqua)
+        host.autoresizingMask = [.width, .height]
+        tracking.addSubview(host, positioned: .below, relativeTo: hosting)
+        backdrop = host
+    }
+
+    private func finishOpening() {
+        panel?.hasShadow = true
+        panel?.invalidateShadow()
+    }
+
+    private func finishClosing() {
+        guard let panel, let geometry, let hosting else { return }
+        if panel.isKeyWindow {
             panel.orderOut(nil)
             panel.orderFrontRegardless()
         }
-        panel.acceptsMouseMovedEvents = expanded
-        panel.hasShadow = expanded
-        let target = expanded ? geometry.expandedFrame : geometry.closedFrame
-        // Give the full shelf its bounds before attaching its controls. Remove
-        // those controls before shrinking so they never lay out at handle size.
-        if expanded {
-            resize(panel, to: target)
-            hosting.rootView = content(geometry: geometry)
-        } else {
-            hosting.rootView = content(geometry: geometry)
-            resize(panel, to: target)
-        }
-        recordSettled(expanded: expanded)
+        panel.hasShadow = false
+        backdrop?.removeFromSuperview()
+        backdrop = nil
+        // Clearing results earlier would flash the empty state during the fold.
+        if panel.frame != geometry.closedFrame || viewModel.notchNavigation != nil { resetContent() }
+        hosting.rootView = content(geometry: geometry)
+        resize(panel, to: geometry.closedFrame)
     }
 
     private func resize(_ panel: NSPanel, to frame: NSRect) {
@@ -264,11 +355,7 @@ final class NotchShelfPresenter: NotchEntryPresenting {
             )
         }
         .frame(width: 440, height: geometry.expandedFrame.height, alignment: .top)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(NotchGlass(
-            shape: NotchShape(topCornerRadius: 8, bottomCornerRadius: 27),
-            cap: geometry.headerHeight
-        )))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top))
     }
 
     private func recordSettled(expanded: Bool) {
@@ -287,9 +374,17 @@ final class NotchShelfPresenter: NotchEntryPresenting {
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in MainActor.assumeIsolated { self?.reposition(force: false) } })
         let center = NSWorkspace.shared.notificationCenter
+        workspaceObservations.append(center.addObserver(
+            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.motion.target != nil, self.reduceMotion() else { return }
+                self.render(animated: false)
+            }
+        })
         for name in [NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.didWakeNotification] {
             workspaceObservations.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.collapse(); self?.reposition() }
+                MainActor.assumeIsolated { self?.reposition() }
             })
         }
         // A nonactivating panel may be key while another app remains active.

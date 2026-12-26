@@ -78,7 +78,8 @@ final class NotchEntryControlTests: XCTestCase {
             }
             XCTAssertEqual(geometry.closedFrame.minX, left.maxX)
             XCTAssertEqual(geometry.closedFrame.maxX, right.minX)
-            XCTAssertEqual(geometry.closedFrame.height, screen.safeAreaInsets.top + 1)
+            XCTAssertEqual(geometry.closedFrame.height, screen.safeAreaInsets.top.rounded(.up) + 1)
+            XCTAssertLessThan(geometry.closedFrame.height - screen.safeAreaInsets.top, 2)
         }
     }
 

@@ -135,6 +135,8 @@ final class LauncherViewModel: ObservableObject {
     private var copyFeedbackGeneration = 0
 
     var onDismiss: (() -> Void)?
+    // A shelf can retain its rows for the short closing transition.
+    var onCopyDismiss: (() -> Void)?
     var onEditPrompt: ((Prompt) -> Void)?
 
     init(
@@ -198,7 +200,7 @@ final class LauncherViewModel: ObservableObject {
             guard !Task.isCancelled, let self, self.copyFeedbackGeneration == generation else { return }
             self.copyFeedbackTask = nil
             if shouldDismiss {
-                self.dismiss()
+                if let close = self.onCopyDismiss { close() } else { self.dismiss() }
             } else {
                 self.showCopyConfirmation = false
             }
@@ -323,6 +325,7 @@ final class LauncherViewModel: ObservableObject {
         searchTask?.cancel()
         searchTask = nil
         onDismiss = nil
+        onCopyDismiss = nil
         onEditPrompt = nil
     }
 

@@ -7,7 +7,7 @@ import { isNative, native } from "./native"
 import type { Preferences } from "./writing-desk"
 import "./preferences.css"
 
-type Quick = {notch: "hover" | "click" | "off"; afterCopy: "keep" | "close"}
+type Quick = {notch: "hover" | "click" | "off"; notchMotion: string; afterCopy: "keep" | "close"}
 type Props = {
   shortcut: string
   preferences: Preferences
@@ -74,6 +74,9 @@ export function Settings({shortcut, preferences, update, importData, exportData}
           <Choice label="灵动岛" value={quick.notch} disabled={busy}
             options={[["hover","悬停展开"],["click","点击展开"],["off","关闭"]]}
             change={text => void changeQuick({text})} />
+          <button className="preference-row" onClick={() => show("notch")} title="预览和调整灵动岛动画">
+            <span>灵动岛动画</span><kbd>{quick.notchMotion}</kbd><ArrowUpRight aria-hidden="true" />
+          </button>
           <label className="preference-row"><span>复制后收起快捷面板</span>
             <Switch checked={quick.afterCopy==="close"} disabled={busy} aria-label="复制后收起快捷面板"
               onCheckedChange={value => void changeQuick({flag:Number(value)})} />

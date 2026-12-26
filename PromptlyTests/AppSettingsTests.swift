@@ -41,6 +41,51 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertNil(sut.optionalDefaultFolderId)
     }
 
+    func test_motionDefaultsAndCustomValuesSurvivePresetComparisonAndRestart() throws {
+        let initial = try sut
+        XCTAssertEqual(initial.notchMotion.preset, .soft)
+        XCTAssertEqual(initial.notchMotion.parameters, .soft)
+        XCTAssertEqual(initial.notchMotion.hoverDelay, 180)
+        initial.notchMotion.preset = .lively
+        initial.notchMotion.tune(\.opening, value: 380)
+        XCTAssertEqual(initial.notchMotion.preset, .custom)
+        XCTAssertEqual(initial.notchMotion.parameters.closing, NotchMotionParameters.lively.closing)
+        initial.notchMotion.tune(\.elasticity, value: 26)
+        initial.notchMotion.tune(\.closing, value: 159)
+        initial.notchMotion.changeDelay(112)
+        initial.notchMotion.preset = .smooth
+        initial.notchActivationMode = .click
+        let restored = try sut
+        XCTAssertEqual(restored.notchMotion.preset, .smooth)
+        XCTAssertEqual(restored.notchMotion.parameters, .smooth)
+        XCTAssertEqual(restored.notchMotion.hoverDelay, 112)
+        restored.notchMotion.preset = .custom
+        XCTAssertEqual(restored.notchMotion.parameters, .init(opening: 380, closing: 159, elasticity: 26))
+        restored.notchMotion.preset = .off
+        let disabled = try sut
+        XCTAssertEqual(disabled.notchMotion.preset, .off)
+        XCTAssertEqual(disabled.notchActivationMode, .click)
+        XCTAssertTrue(disabled.notchEnabled)
+        XCTAssertEqual(disabled.notchMotion.custom, restored.notchMotion.custom)
+    }
+
+    func test_invalidAnimationPreferencesUseSafeValues() {
+        let settings = NotchMotionSettings(stored: [
+            "preset": "unrecognized", "opening": -8, "closing": 90_000, "elasticity": 134, "delay": -20
+        ])
+        XCTAssertEqual(settings.preset, .soft)
+        XCTAssertEqual(settings.custom, .init(opening: 200, closing: 360, elasticity: 100))
+        XCTAssertEqual(settings.hoverDelay, 60)
+        var next = NotchMotionSettings(stored: ["preset": "custom", "opening": "invalid"])
+        XCTAssertEqual(next.parameters, .soft)
+        next.changeDelay(Int.max)
+        next.tune(\.opening, value: Int.max)
+        next.tune(\.closing, value: Int.min)
+        next.tune(\.elasticity, value: -1)
+        XCTAssertEqual(next.hoverDelay, 600)
+        XCTAssertEqual(next.parameters, .init(opening: 560, closing: 120, elasticity: 0))
+    }
+
     func test_values_persistAcrossInstances() throws {
         let defaults = try XCTUnwrap(defaults)
 

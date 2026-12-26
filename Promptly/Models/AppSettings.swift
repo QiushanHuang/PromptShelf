@@ -54,6 +54,7 @@ final class AppSettings {
         static let dismissAfterCopy = "dismissAfterCopy"
         static let hasCompletedFirstLaunchGuide = "hasCompletedFirstLaunchGuide"
         static let notchActivationMode = "notchActivationMode"
+        static let notchMotion = "notchMotion.v1"
     }
 
     // Window navigation only. Never persist a selected tab across launches.
@@ -65,6 +66,12 @@ final class AppSettings {
 
     var notchActivationMode: NotchActivationMode = .hover {
         didSet { defaults.set(notchActivationMode.rawValue, forKey: Keys.notchActivationMode) }
+    }
+
+    var notchMotion = NotchMotionSettings() {
+        didSet {
+            if notchMotion != oldValue { defaults.set(notchMotion.stored, forKey: Keys.notchMotion) }
+        }
     }
 
     var appearance: Appearance = .system {
@@ -121,6 +128,7 @@ final class AppSettings {
         notchEnabled = defaults.object(forKey: "notchEnabled") == nil ? true : defaults.bool(forKey: "notchEnabled")
         notchActivationMode = NotchActivationMode(rawValue: defaults.string(forKey: Keys.notchActivationMode) ?? "")
             ?? .hover
+        notchMotion = NotchMotionSettings(stored: defaults.dictionary(forKey: Keys.notchMotion))
         appearance = Appearance(rawValue: defaults.string(forKey: Keys.appearance) ?? "") ?? .system
         showInDock = defaults.bool(forKey: Keys.showInDock)
         defaultFolderId = defaults.string(forKey: Keys.defaultFolderId) ?? ""
