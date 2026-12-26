@@ -337,6 +337,9 @@ extension NotchScrollTests {
 
     func test_scrollingDefersPreviewUntilTheLastRowIncludingWhenThePointerStaysStill() async throws {
         let (panel, list) = try await openShelf()
+        // This test owns a stationary synthetic pointer. A hardware movement
+        // during the quiet interval would deliberately retarget the preview.
+        panel.acceptsMouseMovedEvents = false
         let point = list.convert(CGPoint(x: 105, y: 46), to: nil)
         let initial = try XCTUnwrap(row(at: point, in: list))
         initial.enterRow()

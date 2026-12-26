@@ -8,6 +8,7 @@ import WebKit
 final class WorkspaceWindow: NSObject {
     private weak var state: AppState?
     private let store: WorkspaceStore
+    private let websiteDataStore: WKWebsiteDataStore
     private var window: NSWindow?
     private var web: WKWebView?
     private var pageURL: URL?
@@ -19,8 +20,9 @@ final class WorkspaceWindow: NSObject {
         self?.web?.evaluateJavaScript("window.dispatchEvent(new Event('promptshelf-library-changed'))")
     }
 
-    init(state: AppState) {
+    init(state: AppState, websiteDataStore: WKWebsiteDataStore? = nil) {
         self.state = state
+        self.websiteDataStore = websiteDataStore ?? .default()
         store = WorkspaceStore(writer: state.dbWriter)
         super.init()
         NotificationCenter.default.addObserver(
@@ -29,6 +31,14 @@ final class WorkspaceWindow: NSObject {
             name: Notification.Name("PromptShelf.LibraryReset"),
             object: nil
         )
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(updateLanguage), name: .promptShelfLanguageDidChange, object: nil
+        )
+    }
+
+    @objc private func updateLanguage() {
+        // Keep the mounted editor, selection and autosave queue alive.
+        web?.evaluateJavaScript(L10n.snapshot.script)
     }
 
     @objc private func libraryReset() {
@@ -41,23 +51,29 @@ final class WorkspaceWindow: NSObject {
     func show(presentation: WorkspacePresentation? = nil) {
         // A normal Dock reopen during page load must preserve a pending explicit jump.
         if let presentation { pendingPresentation = presentation }
-        if window == nil { createWindow() }
+        guard let window = windowForPresentation() else { return }
         NSApp.activate(ignoringOtherApps: true)
-        if window?.isMiniaturized == true { window?.deminiaturize(nil) }
-        window?.makeKeyAndOrderFront(nil)
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.makeKeyAndOrderFront(nil)
         updateVisibility()
         if pendingPresentation != nil { refresh.invalidate() }
     }
 
-    private func createWindow() {
+    func windowForPresentation() -> NSWindow? {
+        if let window { return window }
         guard let url = Bundle.main.url(forResource: "PromptShelf-Workspace", withExtension: "html") else {
             let alert = NSAlert()
-            alert.messageText = "无法打开 PromptShelf 工作台"
-            alert.informativeText = "应用中缺少工作台文件。"
+            alert.messageText = L10n.text("无法打开 PromptShelf 工作台", "Can’t Open the PromptShelf Workbench")
+            alert.informativeText = L10n.text("应用中缺少工作台文件。", "The app is missing its workbench file.")
+            alert.addButton(withTitle: L10n.text("好", "OK"))
             alert.runModal()
-            return
+            return nil
         }
         let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = websiteDataStore
+        configuration.userContentController.addUserScript(WKUserScript(
+            source: L10n.snapshot.script, injectionTime: .atDocumentStart, forMainFrameOnly: true
+        ))
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "workspace")
         let web = WKWebView(frame: .zero, configuration: configuration)
         let window = NSWindow(
@@ -75,7 +91,7 @@ final class WorkspaceWindow: NSObject {
         window.isReleasedWhenClosed = false
         window.contentView = web
         window.center()
-        window.setFrameAutosaveName("PromptShelf.Workspace")
+        if websiteDataStore.isPersistent { window.setFrameAutosaveName("PromptShelf.Workspace") }
         self.window = window
         window.delegate = self
         self.web = web
@@ -84,6 +100,7 @@ final class WorkspaceWindow: NSObject {
         web.uiDelegate = self
         web.loadFileURL(url, allowingReadAccessTo: url)
         observeLibrary()
+        return window
     }
 
     private func observeLibrary() {
@@ -114,10 +131,10 @@ final class WorkspaceWindow: NSObject {
     func canQuit() -> Bool {
         guard window?.isDocumentEdited == true else { return true }
         let alert = NSAlert()
-        alert.messageText = "工作台还有未保存的更改"
-        alert.informativeText = "退出后，尚未写入本机的编辑内容会丢失。"
-        alert.addButton(withTitle: "继续编辑")
-        alert.addButton(withTitle: "仍要退出")
+        alert.messageText = L10n.text("工作台还有未保存的更改", "Unsaved Changes in the Workbench")
+        alert.informativeText = L10n.text("退出后，尚未写入本机的编辑内容会丢失。", "Quitting will discard unsaved edits.")
+        alert.addButton(withTitle: L10n.text("继续编辑", "Keep Editing"))
+        alert.addButton(withTitle: L10n.text("仍要退出", "Quit Anyway"))
         return alert.runModal() == .alertSecondButtonReturn
     }
 
@@ -154,7 +171,7 @@ extension WorkspaceWindow: WKScriptMessageHandlerWithReply, WKNavigationDelegate
               message.frameInfo.request.url?.standardizedFileURL == pageURL?.standardizedFileURL,
               let body = message.body as? String,
               body.utf8.count <= 12 * 1024 * 1024 else {
-            replyHandler(nil, "无效的工作台请求。")
+            replyHandler(nil, L10n.text("无效的工作台请求。", "Invalid workbench request."))
             return
         }
         Task {
@@ -165,6 +182,11 @@ extension WorkspaceWindow: WKScriptMessageHandlerWithReply, WKNavigationDelegate
                 replyHandler(nil, error.localizedDescription)
             }
         }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation?) {
+        guard webView === web else { return }
+        updateLanguage()
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
@@ -178,6 +200,8 @@ extension WorkspaceWindow: WKScriptMessageHandlerWithReply, WKNavigationDelegate
     ) async -> [URL]? {
         guard frame.isMainFrame, let window else { return nil }
         let panel = NSOpenPanel()
+        panel.title = L10n.text("导入提示词", "Import Prompts")
+        panel.prompt = L10n.text("选择", "Choose")
         panel.allowedContentTypes = [.json, .plainText, UTType(filenameExtension: "md") ?? .plainText]
         return await withCheckedContinuation { continuation in
             panel.beginSheetModal(for: window) { response in
@@ -298,6 +322,12 @@ private extension WorkspaceWindow {
             return try encode(await exportLibrary(writer: state.dbWriter))
         case "dirty":
             window?.isDocumentEdited = request.flag == 1
+        case "language":
+            if let raw = request.text {
+                guard let value = AppLanguage(rawValue: raw) else { throw WorkspaceStoreError.invalidRecord }
+                state.settings.language = value
+            }
+            return try encode(L10n.snapshot)
         case "appearance":
             if let raw = request.text, let appearance = AppSettings.Appearance(rawValue: raw) {
                 state.settings.appearance = appearance
@@ -319,6 +349,8 @@ private extension WorkspaceWindow {
     func exportLibrary(writer: any DatabaseWriter) async throws -> Bool {
         guard let window else { return false }
         let panel = NSSavePanel()
+        panel.title = L10n.text("导出提示词和分类", "Export Prompts and Folders")
+        panel.prompt = L10n.text("导出", "Export")
         panel.allowedContentTypes = [.json]
         panel.nameFieldStringValue = "promptshelf-export.json"
         let url: URL? = await withCheckedContinuation { continuation in

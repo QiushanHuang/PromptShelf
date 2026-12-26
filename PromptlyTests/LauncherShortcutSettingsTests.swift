@@ -66,7 +66,7 @@ final class LauncherShortcutSettingsTests: XCTestCase {
         let recorder = ShortcutRecorderControl.makeRecorder(name: name) { _ in changeCount += 1 }
         XCTAssertTrue(recorder.isEditable)
         XCTAssertEqual(recorder.accessibilityIdentifier(), "settings.shortcutRecorder")
-        XCTAssertEqual(recorder.accessibilityLabel(), "唤出面板快捷键")
+        XCTAssertEqual(recorder.accessibilityLabel(), L10n.isEnglish ? "Open Quick Panel shortcut" : "唤出面板快捷键")
         XCTAssertNil(KeyboardShortcuts.getShortcut(for: name))
         XCTAssertEqual(changeCount, 0)
     }

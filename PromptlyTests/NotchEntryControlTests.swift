@@ -46,7 +46,7 @@ final class NotchEntryControlTests: XCTestCase {
         }
         button.performClick(nil)
         XCTAssertEqual(activations, 1)
-        XCTAssertEqual(button.accessibilityLabel(), "打开 PromptShelf")
+        XCTAssertEqual(button.accessibilityLabel(), L10n.isEnglish ? "Open PromptShelf" : "打开 PromptShelf")
         XCTAssertEqual(button.accessibilityIdentifier(), "notch.openLauncher")
         button.isEnabled = false
         button.performClick(nil)

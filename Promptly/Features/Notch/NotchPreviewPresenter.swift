@@ -17,7 +17,10 @@ final class NotchPreviewPanel: NSPanel {
             backing: .buffered,
             defer: false
         )
-        title = "提示词预览"
+        refreshLanguage()
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(refreshLanguage(_:)), name: .promptShelfLanguageDidChange, object: nil
+        )
         appearance = NSAppearance(named: .darkAqua)
         isOpaque = false
         backgroundColor = .clear
@@ -32,6 +35,10 @@ final class NotchPreviewPanel: NSPanel {
         host.autoresizingMask = [.width, .height]
         host.frame = tracking.bounds
         tracking.addSubview(host)
+    }
+
+    @objc private func refreshLanguage(_ notification: Notification? = nil) {
+        title = L10n.text("提示词预览", "Prompt Preview")
     }
 
     func present(_ prompt: Prompt, at frame: CGRect) {
@@ -93,7 +100,7 @@ struct NotchPreviewCard: View {
         .background(NotchGlass(shape: RoundedRectangle(cornerRadius: 21, style: .continuous)))
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("提示词预览")
+        .accessibilityLabel(L10n.text("提示词预览", "Prompt Preview"))
         .opacity(appeared || reduceMotion ? 1 : 0.3)
         .onAppear {
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.09)) { appeared = true }

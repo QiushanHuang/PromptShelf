@@ -12,6 +12,13 @@ final class LauncherWindow: NSPanel {
         // Note: arrowLeft (123) and arrowRight (124) NOT intercepted - allow TextField cursor movement
     }
 
+    static var shortcutHelp: String {
+        L10n.text(
+            "↵ 复制\n⇧↵ 自动粘贴\n⌘E 编辑\n↑↓ 选择\nEsc 收起",
+            "↵ Copy\n⇧↵ Auto-paste\n⌘E Edit\n↑↓ Select\nEsc Dismiss"
+        )
+    }
+
     // MARK: - Callbacks
 
     var onEscape: (() -> Void)?

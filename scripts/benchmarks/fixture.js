@@ -1,5 +1,7 @@
 // Deterministic native bridge double; loading, composition, rendering, search and layout run in real WebKit.
 (() => {
+  // This fixture queries Chinese accessibility labels on every host locale.
+  window.promptShelfLanguage = {preference:'zh-Hans', resolved:'zh-Hans', revision:0}
   const n = window.fixtureCount
   const prompts = Array.from({length:n}, (_, i) => ({
     id: 'case-'+i, title:(i===n-1?'终点样例':i%3?'复核关键证据':'规划交接与协作')+' '+String(i).padStart(5,'0'),

@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { isNative, native } from "./native"
+import { applyLanguage, isPreference, setLanguage, t, type LanguageState } from "./i18n.ts"
+import { useLanguageState } from "./use-language.ts"
 import type { Preferences } from "./writing-desk"
 import "./preferences.css"
 
@@ -38,6 +40,7 @@ function Choice({label, value, options, change, disabled=false}: {
 }
 
 export function Settings({shortcut, preferences, update, importData, exportData}: Props) {
+  const { preference, resolved } = useLanguageState()
   const [quick, setQuick] = useState<Quick | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
@@ -50,7 +53,15 @@ export function Settings({shortcut, preferences, update, importData, exportData}
     load()
     window.addEventListener("focus", load)
     return () => { active = false; window.removeEventListener("focus", load) }
-  }, [])
+  }, [resolved])
+  async function changeLanguage(value: string) {
+    if (busy || !isPreference(value) || value === preference) return
+    if (!isNative) { setLanguage(value); return }
+    setBusy(true); setError("")
+    try { applyLanguage(await native<LanguageState>("language", {text:value})) }
+    catch { setError(t("无法切换语言，请重试。", "Couldn’t change the language. Try again.")) }
+    finally { setBusy(false) }
+  }
   async function changeQuick(update: {text?:string; flag?:number}) {
     if (busy) return
     setBusy(true); setError("")
@@ -63,49 +74,54 @@ export function Settings({shortcut, preferences, update, importData, exportData}
   }
   return <section className="secondary-pane">
     <div className="secondary-content preference-page">
-      <div className="secondary-heading"><h1>设置</h1></div>
+      <div className="secondary-heading"><h1>{t("设置", "Settings")}</h1></div>
       {error && <p className="form-error" role="alert">{error}</p>}
-      {isNative && <Section title="快速调用">
-        <button className="preference-row" onClick={() => show("shortcuts")} title="修改全局快捷键">
-          <Keyboard /><span>全局快捷键</span>
-          <kbd>{shortcut && shortcut!=="Not Set" ? shortcut : "未设置"}</kbd><ArrowUpRight />
+      <div className="preference-rows language-row">
+        <Choice label={t("界面语言", "Language")} value={preference} disabled={busy}
+          options={[["system",t("跟随系统","System Default")],["zh-Hans","简体中文"],["en","English"]]}
+          change={value => void changeLanguage(value)} />
+      </div>
+      {isNative && <Section title={t("快速调用","Quick Access")}>
+        <button className="preference-row" onClick={() => show("shortcuts")} title={t("修改全局快捷键","Change global shortcut")}>
+          <Keyboard /><span>{t("全局快捷键","Global Shortcut")}</span>
+          <kbd>{shortcut && !["Not Set","未设置"].includes(shortcut) ? shortcut : t("未设置","Not Set")}</kbd><ArrowUpRight />
         </button>
         {quick && <>
-          <Choice label="灵动岛" value={quick.notch} disabled={busy}
-            options={[["hover","悬停展开"],["click","点击展开"],["off","关闭"]]}
+          <Choice label={t("灵动岛","Notch")} value={quick.notch} disabled={busy}
+            options={[["hover",t("悬停展开","Open on Hover")],["click",t("点击展开","Open on Click")],["off",t("关闭","Off")]]}
             change={text => void changeQuick({text})} />
-          <button className="preference-row" onClick={() => show("notch")} title="预览和调整灵动岛动画">
-            <span>灵动岛动画</span><kbd>{quick.notchMotion}</kbd><ArrowUpRight aria-hidden="true" />
+          <button className="preference-row" onClick={() => show("notch")} title={t("预览和调整灵动岛动画","Preview and adjust notch motion")}>
+            <span>{t("灵动岛动画","Notch Motion")}</span><kbd>{quick.notchMotion}</kbd><ArrowUpRight aria-hidden="true" />
           </button>
-          <label className="preference-row"><span>复制后收起快捷面板</span>
-            <Switch checked={quick.afterCopy==="close"} disabled={busy} aria-label="复制后收起快捷面板"
+          <label className="preference-row"><span>{t("复制后收起快捷面板","Close Quick Panel after copying")}</span>
+            <Switch checked={quick.afterCopy==="close"} disabled={busy} aria-label={t("复制后收起快捷面板","Close Quick Panel after copying")}
               onCheckedChange={value => void changeQuick({flag:Number(value)})} />
           </label>
         </>}
       </Section>}
-      <Section title="外观与编辑">
-        <Choice label="界面主题" value={preferences.theme} change={theme => update({...preferences,theme})}
-          options={[["system","跟随系统"],["light","浅色"],["dark","深色"]]} />
-        <Choice label="正文字号（分栏 / 浏览）" value={preferences.font} change={font => update({...preferences,font})}
+      <Section title={t("外观与编辑","Appearance & Editing")}>
+        <Choice label={t("界面主题","Appearance")} value={preferences.theme} change={theme => update({...preferences,theme})}
+          options={[["system",t("跟随系统","System Default")],["light",t("浅色","Light")],["dark",t("深色","Dark")]]} />
+        <Choice label={t("正文字号（分栏 / 浏览）","Text Size (Split / Browse)")} value={preferences.font} change={font => update({...preferences,font})}
           options={["14","15","17","19"].map(size => [size, size+" / "+(Number(size)-1)+" px"])} />
-        <label className="preference-row"><span>宽松行距</span>
-          <Switch aria-label="宽松行距" checked={preferences.spacious}
+        <label className="preference-row"><span>{t("宽松行距","Extra Line Spacing")}</span>
+          <Switch aria-label={t("宽松行距","Extra Line Spacing")} checked={preferences.spacious}
             onCheckedChange={spacious => update({...preferences,spacious})} />
         </label>
         {isNative && <button className="preference-row" onClick={() => show("general")}>
-          <Monitor /><span>启动与系统设置</span><ArrowUpRight />
+          <Monitor /><span>{t("启动与系统设置","Startup & System Settings")}</span><ArrowUpRight />
         </button>}
       </Section>
-      <Section title="数据">
+      <Section title={t("数据","Data")}>
         <div className="preference-row">
-          <Waypoints /><span>提示词与分类</span>
-          <Button variant="outline" size="sm" onClick={importData}><ArrowUpFromLine />导入</Button>
-          <Button variant="outline" size="sm" onClick={exportData} title="导出已保存的提示词及分类，不含草稿和资料">
-            <ArrowDownToLine />导出 JSON
+          <Waypoints /><span>{t("提示词与分类","Prompts & Folders")}</span>
+          <Button variant="outline" size="sm" onClick={importData}><ArrowUpFromLine />{t("导入","Import")}</Button>
+          <Button variant="outline" size="sm" onClick={exportData} title={t("导出已保存的提示词及分类，不含草稿和资料","Export saved prompts and folders. Drafts and references are excluded.")}>
+            <ArrowDownToLine />{t("导出 JSON","Export JSON")}
           </Button>
         </div>
         {isNative && <button className="preference-row" onClick={() => show("data")}>
-          <HardDrive /><span>完整备份与恢复</span><ArrowUpRight />
+          <HardDrive /><span>{t("完整备份与恢复","Full Backup & Restore")}</span><ArrowUpRight />
         </button>}
       </Section>
     </div>

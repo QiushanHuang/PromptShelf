@@ -9,7 +9,7 @@ struct PromptEditorWindow: View {
 
     @State private var loadedPrompt: Prompt?
     @State private var isLoading = true
-    @State private var errorMessage: String?
+    @State private var loadError: (any Error)?
 
     private var resolvedRoute: PromptEditorRoute {
         route ?? .new
@@ -36,7 +36,7 @@ struct PromptEditorWindow: View {
             case .edit:
                 if isLoading {
                     ProgressView()
-                        .accessibilityLabel("正在读取提示词")
+                        .accessibilityLabel(L10n.text("正在读取提示词", "Loading prompt"))
                         .frame(minWidth: 560, minHeight: 560)
                 } else if let loadedPrompt {
                     PromptEditorView(
@@ -57,15 +57,18 @@ struct PromptEditorWindow: View {
 
     private var missingPromptView: some View {
         VStack(spacing: 12) {
-            Text(errorMessage == nil ? "找不到提示词" : "无法读取提示词")
+            Text(loadError == nil
+                ? L10n.text("找不到提示词", "Prompt Not Found")
+                : L10n.text("无法读取提示词", "Couldn’t Load Prompt"))
                 .font(.headline)
-            if let errorMessage {
-                Text(errorMessage).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+            if let loadError {
+                Text(verbatim: loadError.localizedDescription)
+                    .font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
             }
             HStack(spacing: 8) {
-                Button("关闭") { dismiss() }.keyboardShortcut(.cancelAction)
-                if errorMessage != nil {
-                    Button("重试") { Task { await load(for: resolvedRoute) } }
+                Button(L10n.text("关闭", "Close")) { dismiss() }.keyboardShortcut(.cancelAction)
+                if loadError != nil {
+                    Button(L10n.text("重试", "Retry")) { Task { await load(for: resolvedRoute) } }
                         .buttonStyle(.borderedProminent)
                 }
             }
@@ -78,7 +81,7 @@ struct PromptEditorWindow: View {
     private func load(for route: PromptEditorRoute) async {
         NSApp.activate(ignoringOtherApps: true)
 
-        errorMessage = nil
+        loadError = nil
         loadedPrompt = nil
         isLoading = false
 
@@ -92,7 +95,7 @@ struct PromptEditorWindow: View {
         do {
             loadedPrompt = try await appState.promptRepo.fetch(id: promptId)
         } catch {
-            errorMessage = error.localizedDescription
+            loadError = error
         }
     }
 }

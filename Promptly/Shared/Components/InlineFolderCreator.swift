@@ -16,20 +16,20 @@ struct InlineFolderCreator: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                TextField("分类名称", text: $folderName)
+                TextField(L10n.text("分类名称", "Folder name"), text: $folderName)
                     .textFieldStyle(.roundedBorder)
                     .focused($isNameFieldFocused)
-                    .accessibilityLabel("新分类名称")
+                    .accessibilityLabel(L10n.text("新分类名称", "New Folder Name"))
                     .accessibilityIdentifier("inlineFolder.nameField")
                     .onSubmit { createFolder() }
-                Button("创建分类") { createFolder() }
+                Button(L10n.text("创建分类", "Create Folder")) { createFolder() }
                     .disabled(!isValid || saveState.isSaving)
                 Button { isPresented = false } label: {
                     Image(systemName: "xmark").frame(width: 20, height: 20)
                 }
                 .buttonStyle(.borderless)
-                .accessibilityLabel("取消新建分类")
-                .help("取消新建分类")
+                .accessibilityLabel(L10n.text("取消新建分类", "Cancel Folder Creation"))
+                .help(L10n.text("取消新建分类", "Cancel Folder Creation"))
                 .disabled(saveState.isSaving)
             }
             if let message = saveState.errorMessage {

@@ -40,6 +40,59 @@ final class NotchShelfRenderingTests: XCTestCase {
         try attach(host, name: "compact-notch-shelf")
     }
 
+    func test_liveNotchLanguageSwitchAndLocalizedStarterScreens() async throws {
+        let prior = L10n.snapshot
+        defer { L10n.apply(prior.preference, preferred: [prior.resolved.rawValue]) }
+        for language in [AppLanguage.english, .simplifiedChinese] {
+            try await verifyLocalizedShelf(language)
+        }
+    }
+
+    private func verifyLocalizedShelf(_ language: AppLanguage) async throws {
+        let suite = "LocalizedShelf.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = AppSettings(userDefaults: defaults)
+        settings.language = language
+        let database = try TestDatabaseHelper.makeTestDatabase()
+        let example = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent(language == .english ? "examples/Starter.en.json" : "examples/Starter.json")
+        _ = try await ImportExportService(dbWriter: database).importJSON(from: Data(contentsOf: example))
+        let model = makeModel(database: database)
+        let presenter = NotchShelfPresenter(viewModel: model, settings: settings, reduceMotion: { true })
+        defer { presenter.hide(); model.cleanup() }
+        let before = Set(NSApp.windows.map(ObjectIdentifier.init))
+        presenter.show(onActivate: {})
+        let panel = try XCTUnwrap(NSApp.windows.compactMap { $0 as? NotchShelfWindow }
+            .first { !before.contains(ObjectIdentifier($0)) })
+        let host = try XCTUnwrap(panel.contentView as? NotchTrackingView)
+        let hover = try XCTUnwrap(host.onHover)
+        host.onHover = nil
+        hover(true)
+        await waitUntil(host: host) { self.element("notch.copy", in: host) != nil && !model.isSearching }
+        XCTAssertEqual(model.visibleResults.count, 6)
+        let selected = try XCTUnwrap(model.selectedResultId)
+        // Transparent glass needs a deterministic backdrop on light and dark README pages.
+        let backdrop = NSHostingView(rootView: Color(red: 0.13, green: 0.25, blue: 0.30))
+        backdrop.sizingOptions = []
+        backdrop.frame = host.bounds
+        host.addSubview(backdrop, positioned: .below, relativeTo: nil)
+        defer { backdrop.removeFromSuperview() }
+        try await Task.sleep(for: .milliseconds(165))
+        try attach(host, name: language == .english ? "notch-en" : "notch-zh")
+        let next: AppLanguage = language == .english ? .simplifiedChinese : .english
+        settings.language = next
+        await waitUntil(host: host) {
+            let search = self.element("notch.search", in: host)?.value("accessibilityLabel") as? String
+            return search == (next == .english ? "Search prompts" : "搜索提示词")
+        }
+        XCTAssertEqual(model.selectedResultId, selected)
+        XCTAssertEqual(panel.frame.width, 440)
+        XCTAssertFalse(panel.isKeyWindow)
+    }
+
     func test_topicsAndBothLibrariesFitWithoutCoveringTheFifthCopyTarget() async throws {
         let database = try TestDatabaseHelper.makeTestDatabase()
         try await database.write { db in

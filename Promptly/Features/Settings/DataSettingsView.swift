@@ -9,8 +9,7 @@ struct DataSettingsView: View {
 
     @State private var promptCount = 0
     @State private var folderCount = 0
-    @State private var dbFileSize = ""
-    @State private var isTransferring = false
+    @State private var dbFileSize: Int64?
     @State private var showingResetConfirmation = false
     @State private var pendingImportURL: URL?
     @State private var pendingRestoreRequest: BackupRestoreController.Request?
@@ -19,21 +18,22 @@ struct DataSettingsView: View {
     }
     @State private var storageExpanded = false
     @State private var showingImportDuplicateDialog = false
-    @State private var statusMessage: String?
-    @State private var transferFailed = false
+    @State private var transfer: DataTransferStatus?
+
+    private var isTransferring: Bool { transfer?.isRunning ?? false }
 
     private let logger = Logger(subsystem: "Promptly", category: "DataSettings")
 
     var body: some View {
         Form {
             transferActions.disabled(isTransferring)
-            if case let .failed(request, message) = restoreController.state {
-                restoreFailure(request: request, message: message)
+            if let failure = restoreController.failure {
+                restoreFailure(request: failure.request, message: failure.message)
                     .disabled(isTransferring)
             }
             storageDetails
-            Section("危险操作") {
-                Button("清空提示词库…", role: .destructive) {
+            Section(L10n.text("危险操作", "Destructive Actions")) {
+                Button(L10n.text("清空提示词库…", "Clear Prompt Library…"), role: .destructive) {
                     showingResetConfirmation = true
                 }
                 .accessibilityIdentifier("settings.resetLibrary")
@@ -47,88 +47,98 @@ struct DataSettingsView: View {
             loadStats()
         }
         .confirmationDialog(
-            "导入重复内容",
+            L10n.text("导入重复内容", "Import Duplicate Items"),
             isPresented: $showingImportDuplicateDialog,
             titleVisibility: .visible
         ) {
-            Button("跳过重复内容") { importPrompts(duplicateHandling: .skip) }
-            Button("替换重复内容", role: .destructive) { importPrompts(duplicateHandling: .replace) }
-            Button("取消", role: .cancel) { pendingImportURL = nil }
+            Button(L10n.text("跳过重复内容", "Skip Duplicates")) { importPrompts(duplicateHandling: .skip) }
+            Button(L10n.text("替换重复内容", "Replace Duplicates"), role: .destructive) {
+                importPrompts(duplicateHandling: .replace)
+            }
+            Button(L10n.text("取消", "Cancel"), role: .cancel) { pendingImportURL = nil }
         } message: {
-            Text("选择“替换重复内容”会覆盖同 ID 的提示词和分类，无法撤销。其他内容会保留。")
+            Text(DataSettingsAlert.duplicateWarning)
         }
         .alert(item: dataAlertBinding) { item in
             switch item {
             case let .restore(request):
                 Alert(
-                    title: Text("恢复备份？"),
-                    message: Text("重新启动后，“\(request.url.lastPathComponent)”将替换全部提示词、分类、草稿和资料库记录。"
-                                  + "当前更改无法恢复，请先备份。"),
-                    primaryButton: .destructive(Text("替换并恢复")) {
+                    title: Text(L10n.text("恢复备份？", "Restore Backup?")),
+                    message: Text(item.warning),
+                    primaryButton: .destructive(Text(L10n.text("替换并恢复", "Replace and Restore"))) {
                         pendingRestoreRequest = nil
                         recordRestoreOutcome(restoreController.confirm(request))
                     },
-                    secondaryButton: .cancel {
+                    secondaryButton: .cancel(Text(L10n.text("取消", "Cancel"))) {
                         restoreController.cancel(request)
                         pendingRestoreRequest = nil
                     }
                 )
             case .reset:
                 Alert(
-                    title: Text("清空提示词库？"),
-                    message: Text("所有提示词、分类和草稿将永久删除，无法撤销。资料库记录会保留。请先备份。"),
-                    primaryButton: .destructive(Text("清空")) {
+                    title: Text(L10n.text("清空提示词库？", "Clear Prompt Library?")),
+                    message: Text(item.warning),
+                    primaryButton: .destructive(Text(L10n.text("清空", "Clear Library"))) {
                         showingResetConfirmation = false
                         resetData()
                     },
-                    secondaryButton: .cancel { showingResetConfirmation = false }
+                    secondaryButton: .cancel(Text(L10n.text("取消", "Cancel"))) { showingResetConfirmation = false }
                 )
             }
         }
     }
 
     private var transferActions: some View {
-        Section("导入与备份") {
+        Section(L10n.text("导入与备份", "Import & Backup")) {
             HStack {
-                Label("提示词和分类", systemImage: "doc.on.doc")
+                Label(L10n.text("提示词和分类", "Prompts and Folders"), systemImage: "doc.on.doc")
                 Spacer()
                 HStack(spacing: 8) {
-                    Button("导入…") { chooseImportPromptsFile() }
-                        .accessibilityLabel("导入提示词")
+                    Button(L10n.text("导入…", "Import…")) { chooseImportPromptsFile() }
+                        .accessibilityLabel(L10n.text("导入提示词", "Import prompts"))
                         .accessibilityIdentifier("settings.importPrompts")
-                        .help("支持 JSON、CSV、Markdown 和纯文本文件。")
-                    Button("导出…") { exportPrompts() }
-                        .accessibilityLabel("导出提示词")
+                        .help(L10n.text(
+                            "支持 JSON、CSV、Markdown 和纯文本文件。",
+                            "Import JSON, CSV, Markdown, or plain text files."
+                        ))
+                    Button(L10n.text("导出…", "Export…")) { exportPrompts() }
+                        .accessibilityLabel(L10n.text("导出提示词", "Export prompts"))
                         .accessibilityIdentifier("settings.exportPrompts")
-                        .help("导出 JSON，保留分类和置顶顺序。")
+                        .help(L10n.text("导出 JSON，保留分类和置顶顺序。", "Export JSON with folders and pin order preserved."))
                 }
             }
             .accessibilityElement(children: .contain)
             HStack {
-                Label("整库备份", systemImage: "externaldrive")
-                    .help("包含提示词、分类、草稿和资料库记录。")
+                Label(L10n.text("整库备份", "Full Backup"), systemImage: "externaldrive")
+                    .help(L10n.text(
+                        "包含提示词、分类、草稿和资料库记录。",
+                        "Includes prompts, folders, drafts, and all entries in References."
+                    ))
                 Spacer()
                 HStack(spacing: 8) {
-                    Button("创建…") { exportBackup() }
-                        .accessibilityLabel("创建完整备份")
+                    Button(L10n.text("创建…", "Create…")) { exportBackup() }
+                        .accessibilityLabel(L10n.text("创建完整备份", "Create a full backup"))
                         .accessibilityIdentifier("settings.exportBackup")
-                        .help("保存完整数据库，包含草稿和资料库记录。")
-                    Button("恢复…") { importBackup() }
-                        .accessibilityLabel("恢复完整备份")
+                        .help(L10n.text(
+                            "保存完整数据库，包含草稿和资料库记录。",
+                            "Save the entire database, including drafts and entries in References."
+                        ))
+                    Button(L10n.text("恢复…", "Restore…")) { importBackup() }
+                        .accessibilityLabel(L10n.text("恢复完整备份", "Restore a full backup"))
                         .accessibilityIdentifier("settings.restoreBackup")
                 }
             }
             .accessibilityElement(children: .contain)
-            if let statusMessage {
+            if let transfer {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     if isTransferring {
                         ProgressView().controlSize(.small)
                     } else {
-                        Image(systemName: transferFailed ? "exclamationmark.circle" : "checkmark.circle")
-                            .foregroundStyle(transferFailed ? Color.red : Color.secondary)
+                        Image(systemName: transfer.isFailure ? "exclamationmark.circle" : "checkmark.circle")
+                            .foregroundStyle(transfer.isFailure ? Color.red : Color.secondary)
                             .accessibilityHidden(true)
                     }
-                    Text(statusMessage)
+                    Text(transfer.message)
                         .font(.callout)
                         .textSelection(.enabled)
                         .accessibilityIdentifier("settings.dataStatus")
@@ -139,17 +149,17 @@ struct DataSettingsView: View {
 
     private var storageDetails: some View {
         Section {
-            DisclosureGroup("存储信息", isExpanded: $storageExpanded) {
-                LabeledContent("提示词", value: "\(promptCount)").monospacedDigit()
-                LabeledContent("分类", value: "\(folderCount)").monospacedDigit()
-                LabeledContent("文件大小", value: dbFileSize).monospacedDigit()
+            DisclosureGroup(L10n.text("存储信息", "Storage Details"), isExpanded: $storageExpanded) {
+                LabeledContent(L10n.text("提示词", "Prompts"), value: "\(promptCount)").monospacedDigit()
+                LabeledContent(L10n.text("分类", "Folders"), value: "\(folderCount)").monospacedDigit()
+                LabeledContent(L10n.text("文件大小", "File size"), value: formattedFileSize).monospacedDigit()
                 Text(databasePath)
                     .font(.caption)
                     .textSelection(.enabled)
                     .lineLimit(2)
                     .truncationMode(.middle)
                     .help(databasePath)
-                    .accessibilityLabel("数据库位置")
+                    .accessibilityLabel(L10n.text("数据库位置", "Database location"))
                     .accessibilityValue(databasePath)
                     .padding(.top, 6)
             }
@@ -162,14 +172,17 @@ struct DataSettingsView: View {
 
     private func restoreFailure(request: BackupRestoreController.Request, message: String) -> some View {
         Section {
-            Text("恢复失败：\(message)")
+            Text(L10n.text("恢复失败。\(message)", "Restore failed. \(message)"))
                 .textSelection(.enabled)
                 .accessibilityIdentifier("settings.restoreError")
             HStack {
-                Button("重试恢复") { recordRestoreOutcome(restoreController.retry(request)) }
-                    .help("重新尝试恢复“\(request.url.lastPathComponent)”。")
+                Button(L10n.text("重试恢复", "Retry Restore")) { recordRestoreOutcome(restoreController.retry(request)) }
+                    .help(L10n.text(
+                        "重新尝试恢复“\(request.url.lastPathComponent)”。",
+                        "Try restoring “\(request.url.lastPathComponent)” again."
+                    ))
                     .accessibilityIdentifier("settings.retryRestore")
-                Button("取消") { restoreController.cancel(request) }
+                Button(L10n.text("取消", "Cancel")) { restoreController.cancel(request) }
             }
         }
     }
@@ -179,16 +192,20 @@ struct DataSettingsView: View {
         case .ignored:
             break
         case .staged:
-            transferFailed = false
-            statusMessage = "备份已准备好，重新启动后生效"
+            transfer = .backupStaged
         case .failed:
-            statusMessage = nil
+            transfer = nil
         }
     }
 
     // MARK: - Computed
 
     private var databasePath: String { promptRepo.databaseWriter.path }
+
+    private var formattedFileSize: String {
+        guard let dbFileSize else { return "—" }
+        return dbFileSize.formatted(.byteCount(style: .file).locale(L10n.locale))
+    }
 
     private var dataAlertBinding: Binding<DataSettingsAlert?> {
         Binding {
@@ -219,7 +236,7 @@ private extension DataSettingsView {
             let url = URL(fileURLWithPath: databasePath)
             if let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
                let size = attrs[.size] as? Int64 {
-                dbFileSize = ByteCountFormatter.string(fromByteCount: size, countStyle: .file)
+                dbFileSize = size
             }
         }
     }
@@ -227,60 +244,64 @@ private extension DataSettingsView {
     private func exportBackup() {
         guard !isTransferring else { return }
         let panel = NSSavePanel()
+        panel.title = L10n.text("创建完整备份", "Create Full Backup")
+        panel.prompt = L10n.text("保存", "Save")
         panel.allowedContentTypes = [.database]
         panel.nameFieldStringValue = "promptshelf-backup.sqlite"
 
         guard panel.runModal() == .OK, let url = panel.url else { return }
 
-        beginTransfer("正在备份…")
+        transfer = .running(.backup)
         Task {
-            defer { isTransferring = false }
             do {
                 try await DatabaseManager.shared.backup(to: url)
-                statusMessage = "备份已导出"
+                transfer = .backupExported
             } catch {
-                transferFailed = true
                 logger.error("备份失败： \(error.localizedDescription)")
-                statusMessage = "备份失败： \(error.localizedDescription)"
+                transfer = .failed(.backup, error)
             }
         }
     }
 
     private func importBackup() {
         let panel = NSOpenPanel()
+        panel.title = L10n.text("选择要恢复的备份", "Choose a Backup to Restore")
+        panel.prompt = L10n.text("选择", "Choose")
         panel.allowedContentTypes = [.database]
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        statusMessage = nil
+        transfer = nil
         pendingRestoreRequest = restoreController.select(url)
     }
 
     private func exportPrompts() {
         let panel = NSSavePanel()
+        panel.title = L10n.text("导出提示词和分类", "Export Prompts and Folders")
+        panel.prompt = L10n.text("导出", "Export")
         panel.allowedContentTypes = [.json]
         panel.nameFieldStringValue = "promptshelf-export.json"
 
         guard panel.runModal() == .OK, let url = panel.url else { return }
 
-        beginTransfer("正在导出…")
+        transfer = .running(.export)
         Task {
-            defer { isTransferring = false }
             do {
                 let service = ImportExportService(dbWriter: promptRepo.databaseWriter)
                 let data = try await service.exportJSON()
                 try await Task.detached {
                     try data.write(to: url, options: .atomic)
                 }.value
-                statusMessage = "导出完成"
+                transfer = .exported
             } catch {
-                transferFailed = true
-                statusMessage = "导出失败： \(error.localizedDescription)"
+                transfer = .failed(.export, error)
             }
         }
     }
 
     private func chooseImportPromptsFile() {
         let panel = NSOpenPanel()
+        panel.title = L10n.text("导入提示词", "Import Prompts")
+        panel.prompt = L10n.text("导入", "Import")
         panel.allowedContentTypes = [
             .json,
             .commaSeparatedText,
@@ -301,9 +322,8 @@ private extension DataSettingsView {
     private func importPrompts(duplicateHandling: ImportExportService.DuplicateHandling) {
         guard let url = pendingImportURL, !isTransferring else { return }
         pendingImportURL = nil
-        beginTransfer("正在导入…")
+        transfer = .running(.importPrompts)
         Task {
-            defer { isTransferring = false }
             do {
                 let service = ImportExportService(dbWriter: promptRepo.databaseWriter)
                 let data = try await Task.detached {
@@ -314,43 +334,31 @@ private extension DataSettingsView {
                 switch ext {
                 case "json":
                     let result = try await service.importJSON(from: data, duplicateHandling: duplicateHandling)
-                    statusMessage = "导入完成，新增 \(result.folders) 个分类、\(result.prompts) 条提示词"
+                    transfer = .added(folders: result.folders, prompts: result.prompts)
                 case "csv":
                     let count = try await service.importCSV(from: data)
-                    statusMessage = "已导入 \(count) 条提示词"
+                    transfer = .imported(count)
                 case "md", "txt":
                     guard let text = String(data: data, encoding: .utf8) else {
-                        transferFailed = true
-                        statusMessage = "导入失败：请使用 UTF-8 编码的文件。"
-                        return
+                        throw ImportExportService.ImportError.invalidTextEncoding
                     }
                     let name = url.deletingPathExtension().lastPathComponent
                     try await service.importPlainText(name: name, content: text)
-                    statusMessage = "已导入 1 条提示词"
+                    transfer = .imported(1)
                 default:
-                    transferFailed = true
-                    statusMessage = "不支持此文件类型"
-                    return
+                    throw ImportExportService.ImportError.unsupportedFileType
                 }
                 loadStats()
             } catch {
-                transferFailed = true
-                statusMessage = "导入失败： \(error.localizedDescription)"
+                transfer = .failed(.importPrompts, error)
             }
         }
     }
 
-    private func beginTransfer(_ message: String) {
-        isTransferring = true
-        transferFailed = false
-        statusMessage = message
-    }
-
     private func resetData() {
         guard !isTransferring else { return }
-        beginTransfer("正在清空…")
+        transfer = .running(.reset)
         Task {
-            defer { isTransferring = false }
             do {
                 try await promptRepo.databaseWriter.write { db in
                     try db.execute(sql: "DELETE FROM workspace_drafts")
@@ -359,16 +367,15 @@ private extension DataSettingsView {
                 }
                 NotificationCenter.default.post(name: Notification.Name("PromptShelf.LibraryReset"), object: nil)
                 loadStats()
-                statusMessage = "提示词库已清空"
+                transfer = .cleared
             } catch {
-                transferFailed = true
-                statusMessage = "清空失败： \(error.localizedDescription)"
+                transfer = .failed(.reset, error)
             }
         }
     }
 }
 
-private enum DataSettingsAlert: Identifiable {
+enum DataSettingsAlert: Identifiable {
     case reset
     case restore(BackupRestoreController.Request)
 
@@ -376,6 +383,32 @@ private enum DataSettingsAlert: Identifiable {
         switch self {
         case .reset: "reset"
         case let .restore(request): "restore:\(request.id)"
+        }
+    }
+
+    static var duplicateWarning: String {
+        L10n.text(
+            "选择“替换重复内容”会覆盖同 ID 的提示词和分类，无法撤销。其他内容会保留。",
+            "Replace Duplicates overwrites prompts and folders with matching IDs. "
+                + "This cannot be undone. Other items are preserved."
+        )
+    }
+
+    var warning: String {
+        switch self {
+        case let .restore(request):
+            let name = request.url.lastPathComponent
+            return L10n.text(
+                "重新启动后，“\(name)”将替换全部提示词、分类、草稿和资料库记录。当前更改无法恢复，请先备份。",
+                "When PromptShelf restarts, “\(name)” will replace all prompts, folders, drafts, "
+                    + "and entries in References. Your current changes will be lost. Make a backup first."
+            )
+        case .reset:
+            return L10n.text(
+                "所有提示词、分类和草稿将永久删除，无法撤销。资料库记录会保留。请先备份。",
+                "All prompts, folders, and drafts will be permanently deleted. This cannot be undone. "
+                    + "Entries in References will be kept. Make a backup first."
+            )
         }
     }
 }

@@ -39,6 +39,12 @@ struct FolderRowView: View {
         promptCounts[folder.id] ?? 0
     }
 
+    private var disclosureTitle: String {
+        isExpanded
+            ? L10n.text("收起“\(folder.name)”", "Collapse “\(folder.name)”")
+            : L10n.text("展开“\(folder.name)”", "Expand “\(folder.name)”")
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
@@ -52,11 +58,11 @@ struct FolderRowView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("folder.disclosure.\(folder.id)")
-                    .accessibilityLabel(isExpanded ? "Collapse \(folder.name)" : "Expand \(folder.name)")
+                    .accessibilityLabel(disclosureTitle)
                     // The macOS 14 SwiftUI SDK has no public accessibilityExpanded modifier.
                     // Keep the expanded state explicit in the accessibility value.
-                    .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
-                    .help(isExpanded ? "Collapse \(folder.name)" : "Expand \(folder.name)")
+                    .accessibilityValue(isExpanded ? L10n.text("已展开", "Expanded") : L10n.text("已收起", "Collapsed"))
+                    .help(disclosureTitle)
                 }
 
                 Button {
@@ -71,7 +77,7 @@ struct FolderRowView: View {
                             .font(.caption)
                             .foregroundStyle(folderColor)
 
-                        Text(folder.name)
+                        Text(verbatim: folder.name)
                             .font(.body)
                             .lineLimit(1)
 
@@ -90,7 +96,9 @@ struct FolderRowView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(folder.name)
-                .accessibilityValue(selectedFolderId == folder.id ? "Selected" : "Not selected")
+                .accessibilityValue(
+                    selectedFolderId == folder.id ? L10n.text("已选中", "Selected") : L10n.text("未选中", "Not selected")
+                )
                 .accessibilityAddTraits(selectedFolderId == folder.id ? .isSelected : [])
             }
 

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="151" height="30" viewBox="0 0 151 30" role="img" aria-label="Download DMG">
+  <title>Download DMG</title>
+  <rect x=".5" y=".5" width="150" height="29" rx="7" fill="#12654f" stroke="#12654f"/>
+  <g fill="none" stroke="#c2f9de" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(11 7) scale(.8)"><path d="M10 2v11m-4.5-4.5L10 13l4.5-4.5M2.5 12v4Q2.5 18 5 18h10q2.5 0 2.5-2v-4"/></g>
+  <text x="86.5" y="19.6" fill="#fff" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Arial,sans-serif" font-size="13" font-weight="600" text-anchor="middle">Download DMG</text>
+</svg>

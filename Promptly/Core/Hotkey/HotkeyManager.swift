@@ -50,7 +50,7 @@ struct ShortcutDisplayProvider {
     }
 
     var currentLabel: String {
-        shortcutProvider()?.description ?? "Not Set"
+        shortcutProvider()?.description ?? L10n.text("未设置", "Not Set")
     }
 }
 

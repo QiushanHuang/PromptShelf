@@ -1,0 +1,236 @@
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-25T00:00:00Z",
+  "folders": [
+    {
+      "id": "33F6F7FB-B10D-5CAC-8A9C-0E727CE435EF",
+      "name": "Common Commands",
+      "parentId": null,
+      "sortOrder": 1,
+      "color": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "2DACB3A9-7AD0-58E4-B213-282610861948",
+      "name": "Project Workflows",
+      "parentId": null,
+      "sortOrder": 2,
+      "color": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "843CD3CF-7F7B-5E35-85BC-061E4510671B",
+      "name": "Goals & Planning",
+      "parentId": "33F6F7FB-B10D-5CAC-8A9C-0E727CE435EF",
+      "sortOrder": 3,
+      "color": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "409296FD-08C8-5A40-BBC7-1ABF2D7CD2B1",
+      "name": "Decisions",
+      "parentId": "33F6F7FB-B10D-5CAC-8A9C-0E727CE435EF",
+      "sortOrder": 4,
+      "color": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "07B5DE50-A0CE-5B2E-AF9F-AE7370DF5EF9",
+      "name": "Methods & Collaboration",
+      "parentId": "33F6F7FB-B10D-5CAC-8A9C-0E727CE435EF",
+      "sortOrder": 5,
+      "color": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "0B390378-EA14-5760-B1D1-433894271E6C",
+      "name": "Progress & Review",
+      "parentId": "33F6F7FB-B10D-5CAC-8A9C-0E727CE435EF",
+      "sortOrder": 6,
+      "color": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "2BF71818-50FC-5996-AD0E-A0C912B40B66",
+      "name": "Research",
+      "parentId": "33F6F7FB-B10D-5CAC-8A9C-0E727CE435EF",
+      "sortOrder": 7,
+      "color": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "7D94D6A7-7048-5DB6-9FB6-94DFEB1E27BA",
+      "name": "Writing & Delivery",
+      "parentId": "33F6F7FB-B10D-5CAC-8A9C-0E727CE435EF",
+      "sortOrder": 8,
+      "color": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    }
+  ],
+  "prompts": [
+    {
+      "id": "A0483B37-BC9A-5595-8A45-5949F946B41A",
+      "name": "Restate the goal and define success",
+      "content": "Describe the result I want in your own words. Separate confirmed requirements from your assumptions.\n\nAsk only the questions that could change the plan. Wait for my confirmation before acting.",
+      "folderId": "843CD3CF-7F7B-5E35-85BC-061E4510671B",
+      "tagsJSON": "[\"Goals\", \"Clarification\", \"Planning\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": true,
+      "pinOrder": 0,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "582B945F-6011-58F8-A295-78AE6A563299",
+      "name": "Feasibility from first principles",
+      "content": "List the facts, assumptions and constraints. Which assumption could change the decision? Propose the least expensive way to test it.",
+      "folderId": "409296FD-08C8-5A40-BBC7-1ABF2D7CD2B1",
+      "tagsJSON": "[\"Feasibility\", \"Decisions\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": true,
+      "pinOrder": 1,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "9275C31F-0E6D-5478-B5D5-2A5A065684B3",
+      "name": "Review progress against the goal",
+      "content": "Compare the work so far with the original goal. What is done? What evidence is missing? Recommend one step that can distinguish between the remaining explanations.",
+      "folderId": "0B390378-EA14-5760-B1D1-433894271E6C",
+      "tagsJSON": "[\"Review\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": true,
+      "pinOrder": 2,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "4B666CE7-91E3-5CD4-A9D7-331CC89951AA",
+      "name": "Review a research claim",
+      "content": "Find the evidence for and against each part of this claim.\n\n{{Claim}}\n\nSeparate observations, inferences and open questions.",
+      "folderId": "2BF71818-50FC-5996-AD0E-A0C912B40B66",
+      "tagsJSON": "[\"Experimental design\", \"Review\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": true,
+      "pinOrder": 3,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "97703095-296C-54A1-92D6-9BE8C7F57449",
+      "name": "Rewrite a prompt",
+      "content": "Rewrite the following prompt around the intended outcome. Keep the constraints and return only the revised prompt.\n\n{{Prompt}}",
+      "folderId": "7D94D6A7-7048-5DB6-9FB6-94DFEB1E27BA",
+      "tagsJSON": "[\"U3\", \"English\", \"Writing\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": false,
+      "pinOrder": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "77CAF0BE-E3E6-57A8-B915-4CB3DFAF97F6",
+      "name": "Prepare a project handoff",
+      "content": "Write a short handoff for the current goal. List the decisions already made, what is blocking progress and the next action someone can take.",
+      "folderId": "07B5DE50-A0CE-5B2E-AF9F-AE7370DF5EF9",
+      "tagsJSON": "[\"Collaboration\", \"Handoff notes\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": false,
+      "pinOrder": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "CEA8FB74-D8CB-5FD2-B472-99575C8D21AB",
+      "name": "Break down a complex task",
+      "content": "Break {{Goal}} into steps with separate acceptance checks. Identify dependencies, decisions I need to make and the first result I can use.",
+      "folderId": "2DACB3A9-7AD0-58E4-B213-282610861948",
+      "tagsJSON": "[\"A1\", \"Kickoff\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": false,
+      "pinOrder": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "0E5D3707-2220-55D3-A5AE-6867BF0AD19C",
+      "name": "Resume a project",
+      "content": "Read {{Handoff notes}}. Separate completed work from open questions, check only what affects the next step and tell me where to resume.",
+      "folderId": "2DACB3A9-7AD0-58E4-B213-282610861948",
+      "tagsJSON": "[\"H1\", \"Handoff\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": false,
+      "pinOrder": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "A94C3174-6D6B-5DDF-8652-E69693FB851F",
+      "name": "Design a minimal control",
+      "content": "Give an alternative explanation for the observations behind {{Hypothesis}}. Design an inexpensive test and state the prediction for each explanation.",
+      "folderId": "2DACB3A9-7AD0-58E4-B213-282610861948",
+      "tagsJSON": "[\"S1\", \"Research & Testing\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": false,
+      "pinOrder": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "10C35578-5FFA-578F-99C9-042089E1A412",
+      "name": "Reproduce and fix a bug",
+      "content": "Use {{Problem description}} to reproduce the failure. Find the cause, make the smallest effective fix and retest both the failure and a working case.",
+      "folderId": "2DACB3A9-7AD0-58E4-B213-282610861948",
+      "tagsJSON": "[\"D1\", \"Design & Development\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": false,
+      "pinOrder": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "487E7610-F7D6-54CF-A7A3-554CC9E31665",
+      "name": "Check a delivery",
+      "content": "Check each item against {{Acceptance criteria}}. Separate passes, failures and unverified items. Include evidence I can inspect.",
+      "folderId": "2DACB3A9-7AD0-58E4-B213-282610861948",
+      "tagsJSON": "[\"R1\", \"Acceptance & Delivery\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": false,
+      "pinOrder": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "A35FC658-F276-5590-8A39-F70EFF81424E",
+      "name": "Review effort and results",
+      "content": "Review {{Work completed}}. Which action changed the decision? What could have been skipped? Recommend one practice to keep for next time.",
+      "folderId": "2DACB3A9-7AD0-58E4-B213-282610861948",
+      "tagsJSON": "[\"C1\", \"Retrospective\"]",
+      "useCount": 0,
+      "lastUsedAt": null,
+      "isFavorite": false,
+      "pinOrder": null,
+      "createdAt": "2026-12-25T00:00:00Z",
+      "updatedAt": "2026-12-25T00:00:00Z"
+    }
+  ]
+}

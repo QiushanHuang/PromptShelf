@@ -27,12 +27,20 @@ final class NotchEntryControl: NSButton {
         focusRingType = .none
         target = self
         action = #selector(activateEntry)
-        toolTip = "打开 PromptShelf"
-        setAccessibilityLabel("打开 PromptShelf")
+        refreshLanguage()
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(refreshLanguage(_:)), name: .promptShelfLanguageDidChange, object: nil
+        )
         setAccessibilityIdentifier("notch.openLauncher")
         wantsLayer = true
         layer?.cornerRadius = 0
         layer?.backgroundColor = NSColor.clear.cgColor
+    }
+
+    @objc private func refreshLanguage(_ notification: Notification? = nil) {
+        let label = L10n.text("打开 PromptShelf", "Open PromptShelf")
+        toolTip = label
+        setAccessibilityLabel(label)
     }
 
     required init?(coder: NSCoder) { nil }

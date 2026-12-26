@@ -33,10 +33,10 @@ struct PromptListView: View {
                 Alert(
                     title: Text(deletion.title),
                     message: Text(deletion.message),
-                    primaryButton: .destructive(Text("删除")) {
+                    primaryButton: .destructive(Text(L10n.text("删除", "Delete"))) {
                         Task { await viewModel.confirmDeletion(deletion) }
                     },
-                    secondaryButton: .cancel {
+                    secondaryButton: .cancel(Text(L10n.text("取消", "Cancel"))) {
                         viewModel.cancelDeletion()
                     }
                 )
@@ -45,7 +45,7 @@ struct PromptListView: View {
                     title: Text(error.title),
                     message: Text(error.message),
                     primaryButton: error.operation == .deletePrompt || error.operation == .deleteFolder
-                        ? .default(Text("重试")) {
+                        ? .default(Text(L10n.text("重试", "Retry"))) {
                             Task {
                                 await viewModel.retryDeletion(
                                     approvedDeletion: deletion,
@@ -53,8 +53,8 @@ struct PromptListView: View {
                                 )
                             }
                         }
-                        : .default(Text("好")) { viewModel.dismissUserFacingError() },
-                    secondaryButton: .cancel(Text("取消")) {
+                        : .default(Text(L10n.text("好", "OK"))) { viewModel.dismissUserFacingError() },
+                    secondaryButton: .cancel(Text(L10n.text("取消", "Cancel"))) {
                         if error.operation == .deletePrompt || error.operation == .deleteFolder {
                             viewModel.cancelDeletion()
                         } else {
@@ -70,9 +70,9 @@ struct PromptListView: View {
 
     private var toolbar: some View {
         HStack {
-            Picker("Sort", selection: $viewModel.sortOrder) {
+            Picker(L10n.text("排序", "Sort"), selection: $viewModel.sortOrder) {
                 ForEach(PromptViewModel.SortOrder.allCases, id: \.self) { order in
-                    Text(order.rawValue).tag(order)
+                    Text(order.title).tag(order)
                 }
             }
             .pickerStyle(.menu)
@@ -86,7 +86,7 @@ struct PromptListView: View {
             Button {
                 openWindow(value: PromptEditorRoute.new)
             } label: {
-                Label("新建提示词", systemImage: "plus")
+                Label(L10n.text("新建提示词", "New Prompt"), systemImage: "plus")
             }
         }
         .padding(8)
@@ -103,12 +103,13 @@ struct PromptListView: View {
     private func promptRow(_ prompt: Prompt) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(prompt.name)
+                Text(verbatim: prompt.name)
                     .font(.body.weight(.medium))
                     .lineLimit(1)
 
                 if prompt.isFavorite {
-                    Image(systemName: "star.fill")
+                    Image(systemName: "pin.fill")
+                        .accessibilityLabel(L10n.text("置顶", "Pinned"))
                         .font(.caption2)
                         .foregroundStyle(.yellow)
                 }
@@ -120,7 +121,7 @@ struct PromptListView: View {
                     .foregroundStyle(.tertiary)
             }
 
-            Text(prompt.content)
+            Text(verbatim: prompt.content)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
@@ -128,7 +129,7 @@ struct PromptListView: View {
             if !prompt.tags.isEmpty {
                 HStack(spacing: 4) {
                     ForEach(prompt.tags, id: \.self) { tag in
-                        Text(tag)
+                        Text(verbatim: tag)
                             .font(.caption2)
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1)
@@ -143,20 +144,20 @@ struct PromptListView: View {
 
     @ViewBuilder
     private func contextMenu(for prompt: Prompt) -> some View {
-        Button("复制") {
+        Button(L10n.text("复制", "Copy")) {
             ClipboardManager.shared.copy(prompt.content)
         }
-        Button("编辑") {
+        Button(L10n.text("编辑", "Edit")) {
             openWindow(value: PromptEditorRoute.edit(promptId: prompt.id))
         }
-        Button(prompt.isFavorite ? "取消置顶" : "置顶") {
+        Button(prompt.isFavorite ? L10n.text("取消置顶", "Unpin") : L10n.text("置顶", "Pin")) {
             Task { await viewModel.toggleFavorite(prompt) }
         }
-        Button("复制为新条目") {
+        Button(L10n.text("复制为新条目", "Duplicate")) {
             Task { await viewModel.duplicatePrompt(prompt) }
         }
         Divider()
-        Button("删除", role: .destructive) {
+        Button(L10n.text("删除", "Delete"), role: .destructive) {
             Task { await viewModel.deletePrompt(prompt) }
         }
     }
@@ -164,9 +165,9 @@ struct PromptListView: View {
     private var emptyState: some View {
         EmptyStateView(
             icon: "text.bubble",
-            title: "No Prompts",
-            message: "Create your first prompt to get started",
-            actionTitle: "新建提示词"
+            title: L10n.text("暂无提示词", "No Prompts Yet"),
+            message: L10n.text("创建第一条提示词，开始使用。", "Create your first prompt to get started."),
+            actionTitle: L10n.text("新建提示词", "New Prompt")
         ) {
             openWindow(value: PromptEditorRoute.new)
         }
@@ -178,7 +179,7 @@ struct PromptListView: View {
         } description: {
             Text(error.message)
         } actions: {
-            Button("重试") { viewModel.retryObservation() }
+            Button(L10n.text("重试", "Retry")) { viewModel.retryObservation() }
         }
         .accessibilityIdentifier("prompts.observationError")
     }

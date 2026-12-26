@@ -22,8 +22,20 @@ final class BackupRestoreController {
         case failed(String)
     }
 
-    private(set) var state = State.idle
+    private(set) var state = State.idle {
+        didSet {
+            if case .failed = state { return }
+            restoreError = nil
+        }
+    }
+    // Retain the typed reason so changing the language can refresh it without a second restore.
+    private var restoreError: DatabaseRestoreError?
     private let stageRestore: (URL) throws -> Void
+
+    var failure: (request: Request, message: String)? {
+        guard case let .failed(request, message) = state else { return nil }
+        return (request, restoreError?.localizedDescription ?? message)
+    }
 
     init(stageRestore: @escaping (URL) throws -> Void) {
         self.stageRestore = stageRestore
@@ -61,6 +73,7 @@ final class BackupRestoreController {
             state = .idle
             return .staged
         } catch {
+            restoreError = error as? DatabaseRestoreError
             let message = error.localizedDescription
             state = .failed(request, message: message)
             return .failed(message)

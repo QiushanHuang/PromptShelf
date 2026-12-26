@@ -8,7 +8,7 @@ struct CopyConfirmationView: View {
             HStack(spacing: 6) {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.green)
-                Text("已复制！")
+                Text(L10n.text("已复制！", "Copied!"))
                     .font(.caption.weight(.medium))
             }
             .padding(.horizontal, 12)

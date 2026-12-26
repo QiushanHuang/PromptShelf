@@ -8,16 +8,18 @@ struct FolderMenuPicker: View {
     var onCreateFolder: (() -> Void)?
 
     private var selectedPath: String {
-        guard let selection, let folder = folders.first(where: { $0.id == selection }) else { return "未分类" }
+        guard let selection, let folder = folders.first(where: { $0.id == selection }) else {
+            return L10n.text("未分类", "Unfiled")
+        }
         return path(for: folder)
     }
 
     var body: some View {
         HStack(spacing: 12) {
-            Text("分类").frame(width: 44, alignment: .leading)
+            Text(L10n.text("分类", "Folder")).frame(width: 44, alignment: .leading)
             Menu {
                 Button { selection = nil } label: {
-                    selectionLabel("未分类", selected: selection == nil)
+                    selectionLabel(L10n.text("未分类", "Unfiled"), selected: selection == nil)
                 }
                 if !folders.isEmpty {
                     Divider()
@@ -29,17 +31,17 @@ struct FolderMenuPicker: View {
                 }
                 if let onCreateFolder {
                     Divider()
-                    Button("新建分类…", systemImage: "folder.badge.plus", action: onCreateFolder)
+                    Button(L10n.text("新建分类…", "New Folder…"), systemImage: "folder.badge.plus", action: onCreateFolder)
                 }
             } label: {
                 HStack {
-                    Text(selectedPath).lineLimit(1).truncationMode(.middle)
+                    Text(verbatim: selectedPath).lineLimit(1).truncationMode(.middle)
                     Spacer()
                 }
             }
             .menuStyle(.borderedButton)
             .disabled(isLoading)
-            .accessibilityLabel("分类")
+            .accessibilityLabel(L10n.text("分类", "Folder"))
             .accessibilityValue(selectedPath)
             .accessibilityIdentifier("promptEditor.folderPicker")
         }
@@ -47,7 +49,11 @@ struct FolderMenuPicker: View {
     }
 
     @ViewBuilder private func selectionLabel(_ text: String, selected: Bool) -> some View {
-        if selected { Label(text, systemImage: "checkmark") } else { Text(text) }
+        if selected {
+            Label { Text(verbatim: text) } icon: { Image(systemName: "checkmark") }
+        } else {
+            Text(verbatim: text)
+        }
     }
 
     private var orderedFolders: [Folder] {

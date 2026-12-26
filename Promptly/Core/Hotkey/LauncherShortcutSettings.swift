@@ -22,7 +22,15 @@ final class LauncherShortcutSettings: ObservableObject {
     }
 
     @Published private(set) var shortcut: KeyboardShortcuts.Shortcut?
-    @Published private(set) var errorMessage: String?
+    @Published private var defaultUnavailable = false
+
+    var errorMessage: String? {
+        guard defaultUnavailable else { return nil }
+        return L10n.text(
+            "默认快捷键当前不可用，请录制其他组合。",
+            "The default shortcut is unavailable. Record a different key combination."
+        )
+    }
 
     private let read: () -> KeyboardShortcuts.Shortcut?
     private let write: (KeyboardShortcuts.Shortcut?) -> Void
@@ -60,7 +68,7 @@ final class LauncherShortcutSettings: ObservableObject {
     func recorderDidChange(_ value: KeyboardShortcuts.Shortcut?) {
         markConfigured()
         shortcut = value
-        errorMessage = nil
+        defaultUnavailable = false
     }
 
     func refresh() { shortcut = read() }
@@ -69,17 +77,17 @@ final class LauncherShortcutSettings: ObservableObject {
         write(nil)
         markConfigured()
         refresh()
-        errorMessage = nil
+        defaultUnavailable = false
     }
 
     func restoreDefault() {
         guard !defaultIsReserved() else {
-            errorMessage = "默认快捷键当前不可用，请录制其他组合。"
+            defaultUnavailable = true
             return
         }
         write(Self.defaultShortcut)
         markConfigured()
         refresh()
-        errorMessage = nil
+        defaultUnavailable = false
     }
 }

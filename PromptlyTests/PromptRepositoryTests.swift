@@ -103,7 +103,7 @@ final class PromptRepositoryTests: XCTestCase {
         let copy = try await sut.duplicate(original)
 
         XCTAssertNotEqual(original.id, copy.id)
-        XCTAssertEqual(copy.name, "Original (Copy)")
+        XCTAssertEqual(copy.name, L10n.isEnglish ? "Original (Copy)" : "Original（副本）")
         XCTAssertEqual(copy.content, "Content")
 
         let all = try await sut.fetchAll()

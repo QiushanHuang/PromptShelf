@@ -21,7 +21,7 @@ final class HotkeyManagerTests: XCTestCase {
         XCTAssertEqual(sut.currentLabel, "⇧⌘P")
 
         shortcut = nil
-        XCTAssertEqual(sut.currentLabel, "Not Set")
+        XCTAssertEqual(sut.currentLabel, L10n.isEnglish ? "Not Set" : "未设置")
     }
     private var defaults: UserDefaults?
     private var suiteName: String?

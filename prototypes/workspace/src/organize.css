@@ -22,7 +22,7 @@
   display: flex; flex-direction: column; min-width: 0; min-height: 108px;
   border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
 }
-.organize-bar { padding-inline: 12px 6px; background: var(--list); border-bottom: 1px solid var(--border); }
+.organize-bar { flex-wrap: wrap; row-gap: 0; padding-inline: 12px 6px; background: var(--list); border-bottom: 1px solid var(--border); }
 .organize-bar button { margin-inline-start: auto; }
 .organize-bar label, .organize-row { display: flex; align-items: center; gap: 10px; min-height: 2.5rem; cursor: pointer; }
 .organize-choices input { flex: none; width: 16px; height: 16px; accent-color: var(--primary); cursor: inherit; }
@@ -36,7 +36,7 @@
 .organize-row > span:first-of-type { min-inline-size: 0; flex: 1; }
 .organize-row > span:last-child { flex-shrink: 0; max-width: 45%; font-size: .785rem; color: var(--muted-foreground); }
 .organize-row[data-conflict] > span:last-child { color: var(--destructive); }
-.organize-empty { display: grid; place-items: center; height: 100%; color: var(--muted-foreground); }
+.organize-empty { text-align: center; padding-inline: 8px; display: grid; place-items: center; height: 100%; color: var(--muted-foreground); }
 .organize-target label { flex-shrink: 0; font-weight: 550; }
 .organize-target select { min-width: 0; flex: 1; }
 .organize-dialog .dialog-actions > span { margin-inline-end: auto; }

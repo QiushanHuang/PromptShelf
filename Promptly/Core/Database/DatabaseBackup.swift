@@ -9,8 +9,16 @@ enum DatabaseBackup {
 
         var errorDescription: String? {
             switch self {
-            case .reservedDestination: "请选择提示词库和恢复文件之外的备份位置。"
-            case .destinationInUse: "目标旁有数据库日志文件。请另存为新文件。"
+            case .reservedDestination:
+                L10n.text(
+                    "请选择提示词库和恢复文件之外的备份位置。",
+                    "Choose a backup location separate from the prompt library and its restore files."
+                )
+            case .destinationInUse:
+                L10n.text(
+                    "目标旁有数据库日志文件。请另存为新文件。",
+                    "Database journal files exist at this location. Save the backup under a new name."
+                )
             }
         }
     }

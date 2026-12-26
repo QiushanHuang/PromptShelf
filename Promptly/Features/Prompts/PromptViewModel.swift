@@ -19,10 +19,16 @@ final class PromptViewModel: ObservableObject {
     @Published private(set) var isConfirmingDeletion = false
 
     enum SortOrder: String, CaseIterable {
-        case name = "名称"
-        case updatedAt = "Date Modified"
-        case useCount = "Most Used"
-        case createdAt = "Date Created"
+        case name, updatedAt, useCount, createdAt
+
+        var title: String {
+            switch self {
+            case .name: L10n.text("名称", "Name")
+            case .updatedAt: L10n.text("修改时间", "Date Modified")
+            case .useCount: L10n.text("使用次数", "Most Used")
+            case .createdAt: L10n.text("创建时间", "Date Created")
+            }
+        }
     }
 
     private let promptRepo: PromptRepository

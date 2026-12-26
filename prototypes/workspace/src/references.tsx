@@ -1,3 +1,5 @@
+import { t } from "./i18n.ts"
+import { useLanguage } from "./use-language.ts"
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import {
   ArrowLeft, ArrowUpRight, BookOpen, Bookmark, Check, Copy, FilePlus2, FileText, Globe,
@@ -19,14 +21,14 @@ type Reference = {
 }
 
 const types = {
-  skill: { label: "技能", icon: Puzzle },
-  tool: { label: "工具", icon: Wrench },
-  prompt: { label: "提示词", icon: FileText },
-  web: { label: "网页", icon: Globe },
-  share: { label: "分享", icon: Share2 },
-  tech: { label: "技术指南", icon: BookOpen },
-  guide: { label: "流程", icon: ListChecks },
-  source: { label: "原文", icon: NotebookText },
+  skill: { get label() { return t("技能", "Skill") }, icon: Puzzle },
+  tool: { get label() { return t("工具", "Tool") }, icon: Wrench },
+  prompt: { get label() { return t("提示词", "Prompt") }, icon: FileText },
+  web: { get label() { return t("网页", "Web Page") }, icon: Globe },
+  share: { get label() { return t("分享", "Shared Item") }, icon: Share2 },
+  tech: { get label() { return t("技术指南", "Tech Guide") }, icon: BookOpen },
+  guide: { get label() { return t("流程", "Workflow") }, icon: ListChecks },
+  source: { get label() { return t("原文", "Source Text") }, icon: NotebookText },
 }
 
 function typeInfo(kind: string) {
@@ -48,14 +50,19 @@ function emptyReference(kind: string): Reference {
   }
 }
 
+// The source marker is persisted in older records. Localize its display only.
+function sourceLabel(item: Reference) {
+  return !item.sourceAnchor && item.source === "手动收录" ? t("手动收录", "Added manually") : item.source
+}
+
 function searchText(item: Reference) {
   return [item.title, item.summary, ...item.tags, item.note, item.prompt, ...item.steps,
-    item.source, ...item.links.flat()].join(" ").toLocaleLowerCase()
+    item.source, sourceLabel(item), ...item.links.flat()].join(" ").toLocaleLowerCase()
 }
 
 type ReferenceProps = {
   jump?: { id:string } | null
-  feedback: (message: string) => void
+  feedback: (message: () => string) => void
   addPrompt: (title: string, body: string) => void
   hidden: boolean
   onEditing: (dirty: boolean) => void
@@ -92,7 +99,8 @@ export function References({ feedback, addPrompt, hidden, onEditing, jump }: Ref
     return () => { active = false }
   }, [hidden, retry, loaded])
 
-  const index = useMemo(() => entries.map((item) => ({ item, text: searchText(item) })), [entries])
+  const locale = useLanguage()
+  const index = useMemo(() => entries.map((item) => ({ item, text: searchText(item) })), [entries, locale])
   const words = useMemo(() => query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean), [query])
   const matches = useMemo(() => index.filter(({ text }) =>
     words.every((word) => text.includes(word))).map(({ item }) => item), [index, words])
@@ -167,38 +175,38 @@ export function References({ feedback, addPrompt, hidden, onEditing, jump }: Ref
       if (!words.every((word) => savedText.includes(word))) setQuery("")
       setSelected(record.id)
       setMode("detail")
-      feedback("已保存到资料库")
+      feedback(() => t("已保存到资料库", "Saved to References"))
     }
   }
 
   if (hidden && !editing) return null
-  return <section className="references-pane" hidden={hidden} aria-label="资料库" data-view={editing ? "edit" : mode}>
+  return <section className="references-pane" hidden={hidden} aria-label={t("资料库", "References")} data-view={editing ? "edit" : mode}>
     <header className="ref-header">
       <div className="ref-header-title">
-        <h1>资料库</h1>
-        {loaded && <span aria-label={`${entries.length} 条资料`}>{entries.length}</span>}
+        <h1>{t("资料库", "References")}</h1>
+        {loaded && <span aria-label={t(`${entries.length} 条资料`, `${entries.length} ${entries.length === 1 ? "reference" : "references"}`)}>{entries.length}</span>}
       </div>
       <div className="ref-header-actions">
         <Button size="sm" disabled={Boolean(editing) || !loaded} onClick={() => setEditing(emptyReference(kind))}>
-          <Plus data-icon="inline-start" />新增资料
+          <Plus data-icon="inline-start" />{t("新增资料", "New Reference")}
         </Button>
       </div>
     </header>
-    {loading ? <div role="status" className="ref-loading">正在读取资料…</div> :
+    {loading ? <div role="status" className="ref-loading">{t("正在读取资料…", "Loading references…")}</div> :
       loadError ? <Empty role="alert">
-        <EmptyHeader><EmptyTitle>无法读取资料库</EmptyTitle></EmptyHeader>
+        <EmptyHeader><EmptyTitle>{t("无法读取资料库", "Couldn’t load references")}</EmptyTitle></EmptyHeader>
         <p>{loadError}</p>
-        <Button variant="outline" onClick={() => setRetry((value) => value + 1)}>重新读取</Button>
+        <Button variant="outline" onClick={() => setRetry((value) => value + 1)}>{t("重新读取", "Retry")}</Button>
       </Empty> :
       loaded && !entries.length && !editing ? <Empty>
-        <EmptyHeader><EmptyTitle>还没有收录资料</EmptyTitle></EmptyHeader>
-        <Button onClick={() => setEditing(emptyReference("skill"))}><Plus />记录第一项技能</Button>
+        <EmptyHeader><EmptyTitle>{t("还没有收录资料", "No references yet")}</EmptyTitle></EmptyHeader>
+        <Button onClick={() => setEditing(emptyReference("skill"))}><Plus />{t("记录第一项技能", "Add Your First Skill")}</Button>
       </Empty> : <div className="ref-split">
-        <aside className="ref-index" aria-label="查找资料">
+        <aside className="ref-index" aria-label={t("查找资料", "Find references")}>
           <div className="ref-filters">
             <div className="ref-query">
               <Search aria-hidden />
-              <Input placeholder="搜索资料" aria-label="搜索资料" ref={searchRef} value={query}
+              <Input placeholder={t("搜索资料", "Search references")} aria-label={t("搜索资料", "Search references")} ref={searchRef} value={query}
                 disabled={Boolean(editing)} onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return
@@ -208,21 +216,21 @@ export function References({ feedback, addPrompt, hidden, onEditing, jump }: Ref
                     resultsRef.current?.querySelector<HTMLButtonElement>('[aria-current="true"]')?.focus()
                   }
                 }} />
-              {query && <Button size="icon-xs" variant="ghost" aria-label="清除搜索" disabled={Boolean(editing)}
+              {query && <Button size="icon-xs" variant="ghost" aria-label={t("清除搜索", "Clear Search")} disabled={Boolean(editing)}
                 onClick={() => { setQuery(""); searchRef.current?.focus() }}><X /></Button>}
             </div>
             <div className="ref-filter-row">
               <Select value={kind} onValueChange={setKind} disabled={Boolean(editing)}>
-                <SelectTrigger size="sm" aria-label="资料类型">
-                  <SelectValue>{kind === "all" ? "全部类型" : typeInfo(kind).label}</SelectValue>
+                <SelectTrigger size="sm" aria-label={t("资料类型", "Reference type")}>
+                  <SelectValue>{kind === "all" ? t("全部类型", "All Types") : typeInfo(kind).label}</SelectValue>
                 </SelectTrigger>
                 <SelectContent><SelectGroup>
-                  <SelectItem value="all">全部类型 · {matches.length}</SelectItem>
+                  <SelectItem value="all">{t("全部类型", "All Types")} · {matches.length}</SelectItem>
                   {Object.entries(types).map(([key, { label }]) =>
                     <SelectItem key={key} value={key}>{label} · {counts.get(key) ?? 0}</SelectItem>)}
                 </SelectGroup></SelectContent>
               </Select>
-              <span role="status" aria-live="polite">{results.length} 条</span>
+              <span role="status" aria-live="polite">{t(`${results.length} 条`, `${results.length} ${results.length === 1 ? "result" : "results"}`)}</span>
             </div>
           </div>
           <div className="ref-results" ref={resultsRef} onKeyDown={moveThroughResults}>
@@ -234,16 +242,16 @@ export function References({ feedback, addPrompt, hidden, onEditing, jump }: Ref
                 onClick={() => select(item.id)}>
                 <Icon aria-hidden />
                 <span className="ref-row-copy"><strong>{item.title}</strong>
-                  <span>{label}{item.source ? ` · ${item.source}` : ""}</span>
+                  <span>{label}{item.source ? ` · ${sourceLabel(item)}` : ""}</span>
                 </span>
               </button>
             })}
             {!results.length && <Empty className="ref-no-matches">
               <EmptyHeader><EmptyMedia variant="icon"><SearchX /></EmptyMedia>
-                <EmptyTitle>{entries.length ? "没有匹配的资料" : "资料库为空"}</EmptyTitle>
+                <EmptyTitle>{entries.length ? t("没有匹配的资料", "No matching references") : t("资料库为空", "No references yet")}</EmptyTitle>
               </EmptyHeader>
               {entries.length > 0 && <Button variant="outline" size="sm" disabled={Boolean(editing)}
-                onClick={() => searchTag("")}>清除筛选</Button>}
+                onClick={() => searchTag("")}>{t("清除筛选", "Clear Filter")}</Button>}
             </Empty>}
           </div>
         </aside>
@@ -275,34 +283,34 @@ function ReferenceDetail({ entry, edit, feedback, addPrompt, onBack, onTag }: {
     try {
       await native("copy", { text: entry.prompt })
       setCopied(true)
-      feedback("已复制提示词")
-    } catch (error) { feedback(String(error)) }
+      feedback(() => t("已复制提示词", "Prompt copied"))
+    } catch (error) { feedback(() => String(error)) }
   }
 
   async function open(url: string) {
-    if (!webAddress(url)) { feedback("来源网址无效，请编辑后重试。"); return }
+    if (!webAddress(url)) { feedback(() => t("来源网址无效，请编辑后重试。", "Edit the invalid source URL and try again.")); return }
     try { await native("openURL", { text: url }) }
-    catch (error) { feedback(String(error)) }
+    catch (error) { feedback(() => String(error)) }
   }
 
   return <>
     <div className="ref-detail-bar">
       <Button className="ref-back" variant="ghost" size="sm" onClick={onBack}>
-        <ArrowLeft data-icon="inline-start" />资料列表
+        <ArrowLeft data-icon="inline-start" />{t("资料列表", "References")}
       </Button>
       <div className="ref-record-kind"><Icon aria-hidden />{label}</div>
       <div className="ref-detail-actions">
-        <Button size="sm" variant="ghost" onClick={edit}><Pencil data-icon="inline-start" />编辑</Button>
+        <Button size="sm" variant="ghost" onClick={edit}><Pencil data-icon="inline-start" />{t("编辑", "Edit")}</Button>
         {entry.prompt ? <>
           <Button size="sm" variant="outline" onClick={() => addPrompt(entry.title, entry.prompt)}>
-            <FilePlus2 data-icon="inline-start" />收录为提示词
+            <FilePlus2 data-icon="inline-start" />{t("收录为提示词", "Save as Prompt")}
           </Button>
           <Button size="sm" onClick={() => void copy()}>
-            {copied ? <Check data-icon="inline-start" /> : <Copy data-icon="inline-start" />}{copied ? "已复制" : "复制"}
+            {copied ? <Check data-icon="inline-start" /> : <Copy data-icon="inline-start" />}{copied ? t("已复制", "Copied") : t("复制", "Copy")}
           </Button>
         </> : firstSource && <Button size="sm" variant="outline" title={firstSource[1]}
           onClick={() => void open(firstSource[1])}>
-          <ArrowUpRight data-icon="inline-start" />打开来源
+          <ArrowUpRight data-icon="inline-start" />{t("打开来源", "Open Source")}
         </Button>}
       </div>
     </div>
@@ -313,23 +321,23 @@ function ReferenceDetail({ entry, edit, feedback, addPrompt, onBack, onTag }: {
           {entry.summary && <p>{entry.summary}</p>}
           {entry.tags.length > 0 && <div className="ref-tags">
             {entry.tags.map((tag, index) => <button key={index} type="button" onClick={() => onTag(tag)}
-              aria-label={`筛选标签“${tag}”`}>{tag}</button>)}
+              aria-label={t(`筛选标签“${tag}”`, `Filter by tag “${tag}”`)}>{tag}</button>)}
           </div>}
         </div>
         {entry.prompt && <section className="ref-text-section">
-          <h3>提示词</h3>
+          <h3>{t("提示词", "Prompt")}</h3>
           <pre>{entry.prompt}</pre>
         </section>}
         {entry.note && <section className="ref-text-section">
-          <h3>记录</h3>
+          <h3>{t("记录", "Notes")}</h3>
           <div className="ref-notes">{entry.note}</div>
         </section>}
         {entry.steps.length > 0 && <section className="ref-text-section">
-          <h3>使用步骤</h3>
+          <h3>{t("使用步骤", "Steps")}</h3>
           <ol>{entry.steps.map((step, i) => <li key={i}>{step}</li>)}</ol>
         </section>}
         {entry.links.length > 0 && <section className="ref-text-section">
-          <h3>来源链接</h3>
+          <h3>{t("来源链接", "Source Links")}</h3>
           <div className="ref-sources">
             {entry.links.map(([title, url, note], i) => <button key={i} type="button" className="ref-source"
               onClick={() => void open(url)} title={url}>
@@ -398,7 +406,7 @@ function ReferenceEditor({ original, existing, hidden, onEditing, close }: {
     const links = [...original.links]
     if (address !== initial.url) {
       const [label, , note] = links[0] ?? []
-      links[0] = [label || "来源", address, note ?? ""]
+      links[0] = [label || t("来源", "Source"), address, note ?? ""]
     }
     const entry: Reference = {
       ...original,
@@ -432,13 +440,13 @@ function ReferenceEditor({ original, existing, hidden, onEditing, close }: {
     }
   }
 
-  return <section className="ref-detail" aria-label={existing ? "编辑资料" : "新增资料"} onKeyDown={keyDown}>
+  return <section className="ref-detail" aria-label={existing ? t("编辑资料", "Edit Reference") : t("新增资料", "New Reference")} onKeyDown={keyDown}>
     <header className="ref-detail-bar">
-      <h2>{existing ? "编辑资料" : "新增资料"}</h2>
+      <h2>{existing ? t("编辑资料", "Edit Reference") : t("新增资料", "New Reference")}</h2>
       <div className="ref-detail-actions">
-        <Button variant="ghost" size="sm" disabled={saving} onClick={cancel}>取消</Button>
-        <Button size="sm" title="保存资料 (⌘S)" disabled={saving || !dirty || !fields.title.trim()} onClick={() => void save()}>
-          {saving ? "正在保存…" : "保存资料"}
+        <Button variant="ghost" size="sm" disabled={saving} onClick={cancel}>{t("取消", "Cancel")}</Button>
+        <Button size="sm" title={t("保存资料 (⌘S)", "Save Reference (⌘S)")} disabled={saving || !dirty || !fields.title.trim()} onClick={() => void save()}>
+          {saving ? t("正在保存…", "Saving…") : t("保存资料", "Save Reference")}
         </Button>
       </div>
       {error && <div className="ref-message" role="alert">{error}</div>}
@@ -447,11 +455,11 @@ function ReferenceEditor({ original, existing, hidden, onEditing, close }: {
       <div className="ref-reading-column ref-form">
         <FieldGroup>
           <div className="ref-field-pair">
-            <Field><FieldLabel htmlFor="ref-title">名称</FieldLabel>
+            <Field><FieldLabel htmlFor="ref-title">{t("名称", "Name")}</FieldLabel>
               <Input id="ref-title" value={fields.title} disabled={saving} autoFocus aria-required="true"
                 onChange={(event) => change("title", event.target.value)} />
             </Field>
-            <Field><FieldLabel htmlFor="ref-type">类型</FieldLabel>
+            <Field><FieldLabel htmlFor="ref-type">{t("类型", "Type")}</FieldLabel>
               <Select value={fields.kind} onValueChange={(value) => change("kind", value)} disabled={saving}>
                 <SelectTrigger id="ref-type" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectGroup>
@@ -461,33 +469,33 @@ function ReferenceEditor({ original, existing, hidden, onEditing, close }: {
             </Field>
           </div>
           <Field data-invalid={invalidLink}>
-            <FieldLabel htmlFor="ref-url">主要来源</FieldLabel>
+            <FieldLabel htmlFor="ref-url">{t("主要来源", "Primary Source")}</FieldLabel>
             <Input id="ref-url" type="url" value={fields.url} disabled={saving} ref={linkField} placeholder="https://"
               aria-invalid={invalidLink} aria-describedby={invalidLink ? "ref-url-error" : undefined}
               onChange={(event) => change("url", event.target.value)} />
-            {invalidLink && <FieldError id="ref-url-error">请输入有效的 http 或 https 网址。</FieldError>}
+            {invalidLink && <FieldError id="ref-url-error">{t("请输入有效的 http 或 https 网址。", "Enter a valid HTTP or HTTPS URL.")}</FieldError>}
           </Field>
-          <Field><FieldLabel htmlFor="ref-tags">标签</FieldLabel>
-            <Input id="ref-tags" value={fields.tags} disabled={saving} placeholder="用逗号分隔"
+          <Field><FieldLabel htmlFor="ref-tags">{t("标签", "Tags")}</FieldLabel>
+            <Input id="ref-tags" value={fields.tags} disabled={saving} placeholder={t("用逗号分隔", "Separate with commas")}
               onChange={(event) => change("tags", event.target.value)} />
           </Field>
-          <Field><FieldLabel htmlFor="ref-summary">摘要</FieldLabel>
+          <Field><FieldLabel htmlFor="ref-summary">{t("摘要", "Summary")}</FieldLabel>
             <Input id="ref-summary" value={fields.summary} disabled={saving}
               onChange={(event) => change("summary", event.target.value)} />
           </Field>
-          <Field><FieldLabel htmlFor="ref-note">记录</FieldLabel>
+          <Field><FieldLabel htmlFor="ref-note">{t("记录", "Notes")}</FieldLabel>
             <Textarea id="ref-note" rows={6} value={fields.note} disabled={saving}
               onChange={(event) => change("note", event.target.value)} />
           </Field>
           <details open={Boolean(original.prompt || original.steps.length || fields.kind === "prompt" || fields.kind === "guide")}>
-            <summary>提示词与使用步骤</summary>
+            <summary>{t("提示词与使用步骤", "Prompt and Steps")}</summary>
             <FieldGroup>
-              <Field><FieldLabel htmlFor="ref-prompt">提示词</FieldLabel>
+              <Field><FieldLabel htmlFor="ref-prompt">{t("提示词", "Prompt")}</FieldLabel>
                 <Textarea id="ref-prompt" rows={6} value={fields.prompt} disabled={saving}
                   onChange={(event) => change("prompt", event.target.value)} />
               </Field>
-              <Field><FieldLabel htmlFor="ref-steps">使用步骤</FieldLabel>
-                <Textarea id="ref-steps" rows={4} value={fields.steps} disabled={saving} placeholder="每行一步"
+              <Field><FieldLabel htmlFor="ref-steps">{t("使用步骤", "Steps")}</FieldLabel>
+                <Textarea id="ref-steps" rows={4} value={fields.steps} disabled={saving} placeholder={t("每行一步", "One step per line")}
                   onChange={(event) => change("steps", event.target.value)} />
               </Field>
             </FieldGroup>
@@ -509,11 +517,11 @@ function DiscardReferenceDialog({ cancel, discard }: { cancel: () => void; disca
   return <dialog ref={dialog} className="native-dialog ref-discard" aria-labelledby="ref-discard-title"
     aria-describedby="ref-discard-effect" onCancel={(event) => { event.preventDefault(); cancel() }}>
     <div className="dialog-body">
-      <h2 id="ref-discard-title">放弃未保存的修改？</h2>
-      <p id="ref-discard-effect">当前资料的改动会丢失，无法撤销。</p>
+      <h2 id="ref-discard-title">{t("放弃未保存的修改？", "Discard unsaved changes?")}</h2>
+      <p id="ref-discard-effect">{t("当前资料的改动会丢失，无法撤销。", "You’ll lose your changes to this reference. You can’t undo this.")}</p>
       <div className="dialog-actions">
-        <Button autoFocus variant="outline" onClick={cancel}>继续编辑</Button>
-        <Button variant="destructive" onClick={discard}>放弃修改</Button>
+        <Button autoFocus variant="outline" onClick={cancel}>{t("继续编辑", "Keep Editing")}</Button>
+        <Button variant="destructive" onClick={discard}>{t("放弃修改", "Discard Changes")}</Button>
       </div>
     </div>
   </dialog>

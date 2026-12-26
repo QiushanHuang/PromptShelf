@@ -1,3 +1,5 @@
+import { t } from "./i18n.ts"
+import { useLanguage } from "./use-language.ts"
 import { memo, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react"
 import { Pin } from "lucide-react"
 import type { Draft, Folder, Prompt, Scope } from "./library"
@@ -16,12 +18,16 @@ interface PromptListProps {
   busy: boolean
 }
 
-let dateFormatter: Intl.DateTimeFormat | undefined
-function editedDate(value: string) {
+const dateFormatters = new Map<string, Intl.DateTimeFormat>()
+function editedDate(value: string, locale: string) {
   const date = new Date(value)
   if (!Number.isFinite(date.valueOf())) return ""
-  dateFormatter ??= new Intl.DateTimeFormat("zh-CN", { month: "short", day: "numeric" })
-  return dateFormatter.format(date)
+  let formatter = dateFormatters.get(locale)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" })
+    dateFormatters.set(locale, formatter)
+  }
+  return formatter.format(date)
 }
 
 type RowProps = {
@@ -42,33 +48,34 @@ type RowProps = {
 // closures. A native snapshot with the same data can reuse all unchanged rows.
 const PromptRow = memo(function PromptRow({ id, title, body, tags, folder, updated,
   pinned, draft, selected, tabStop, busy }: RowProps) {
-  const name = title.trim() || "未命名提示词"
+  const locale = useLanguage()
+  const name = title.trim() || t("未命名提示词", "Untitled Prompt")
   // Strip Markdown list/heading prefixes without damaging e.g. "client-server" or "C#".
   const excerpt = body.slice(0, 180).replace(/[\uD800-\uDBFF]$/, "")
-    .replace(/^[ \t]*(?:#{1,6}|[-*+>])[ \t]+/gm, "").replace(/\s+/g, " ").trim() || "尚无正文"
+    .replace(/^[ \t]*(?:#{1,6}|[-*+>])[ \t]+/gm, "").replace(/\s+/g, " ").trim() || t("尚无正文", "No text yet")
   const code = tags.match(/^\s*([a-z]+\d+)\s*(?=[,，]|$)/i)?.[1]?.toUpperCase()
-  const english = /(?:^|[,，])\s*英文\s*(?=[,，]|$)/.test(tags)
-  const date = updated && editedDate(updated)
-  const description = [pinned && "已置顶", draft && "草稿", excerpt, folder, code, english && "英文正文", date]
-    .filter(Boolean).join("，")
+  const english = /(?:^|[,，])\s*(?:英文|English)\s*(?=[,，]|$)/.test(tags)
+  const date = updated && editedDate(updated, locale)
+  const description = [pinned && t("已置顶", "Pinned"), draft && t("草稿", "Draft"), excerpt, folder, code, english && t("英文正文", "English text"), date]
+    .filter(Boolean).join(t("，", ", "))
   return <div role="listitem" className="row-wrap" data-prompt-id={id}>
     <button type="button" className="prompt-row" aria-pressed={selected} tabIndex={tabStop ? 0 : -1}
       title={name} aria-label={name} aria-description={description} disabled={busy}>
       <span className="row-top">
         <span className="row-title">{name}</span>
-        {pinned && <Pin className="pin-mark" aria-label="已置顶" />}
-        {draft && <span className="draft-dot" aria-label="草稿" />}
+        {pinned && <Pin className="pin-mark" aria-label={t("已置顶", "Pinned")} />}
+        {draft && <span className="draft-dot" aria-label={t("草稿", "Draft")} />}
       </span>
       <span className="row-excerpt">{excerpt}</span>
       {(folder || code || english || date) && <span className="row-meta">
         {folder && <span className="row-folder">{folder}</span>}
         {code && <span className="row-code">{code}</span>}
-        {english && <span className="row-english" title="英文正文">EN</span>}
+        {english && <span className="row-english" title={t("英文正文", "English text")}>EN</span>}
         {date && <time dateTime={updated}>{date}</time>}
       </span>}
     </button>
-    <button type="button" className="row-copy-action" aria-label={`复制 ${title || "草稿"}`}
-      title="复制正文" tabIndex={tabStop ? 0 : -1} disabled={busy || !body.trim()} />
+    <button type="button" className="row-copy-action" aria-label={t(`复制 ${title || "草稿"}`, `Copy ${title || "draft"}`)}
+      title={t("复制正文", "Copy Text")} tabIndex={tabStop ? 0 : -1} disabled={busy || !body.trim()} />
   </div>
 })
 
@@ -103,7 +110,7 @@ export function prepareRows(items: Prompt[], folders: Folder[], scope: Scope, bu
   function render(item: Prompt, draft?: Draft, selected = false, tabStop = false) {
     const entry = draft ?? item
     const sameFolder = (currentFolder !== "" && entry.folder === currentFolder) || (!entry.folder && scope === "unfiled")
-    const folder = sameFolder ? "" : labels.get(entry.folder) ?? "未分类"
+    const folder = sameFolder ? "" : labels.get(entry.folder) ?? t("未分类", "Unfiled")
     return <PromptRow key={item.id} id={item.id} pinned={item.pinned} draft={!!draft}
       title={entry.title} body={entry.body} tags={entry.tags} folder={folder}
       updated={scope === "recent" ? item.updated : undefined} busy={busy}
@@ -130,7 +137,8 @@ export function prepareRows(items: Prompt[], folders: Folder[], scope: Scope, bu
 
 export function PromptList({ items, drafts, folders, selection, select, copy, scope, query, clear, busy }: PromptListProps) {
   const content = useRef<HTMLDivElement>(null)
-  const base = useMemo(() => prepareRows(items, folders, scope, busy), [items, folders, scope, busy])
+  const locale = useLanguage()
+  const base = useMemo(() => prepareRows(items, folders, scope, busy), [items, folders, scope, busy, locale])
   const index = selection ? base.indexes.get(selection) ?? 0 : 0
   const active = items[index]?.id
   // Narrow layouts replace the list with the editor when a row is activated.
@@ -184,12 +192,12 @@ export function PromptList({ items, drafts, folders, selection, select, copy, sc
 
   if (!items.length) return <div className="list-content" ref={content}>
     <div className="list-empty">
-      <span role="status">{query ? "没有匹配的提示词" : scope === "drafts" ? "暂无草稿" : "暂无提示词"}</span>
-      {query && <button type="button" onClick={clear}>清除筛选</button>}
+      <span role="status">{query ? t("没有匹配的提示词", "No matching prompts") : scope === "drafts" ? t("暂无草稿", "No drafts yet") : t("暂无提示词", "No prompts yet")}</span>
+      {query && <button type="button" onClick={clear}>{t("清除筛选", "Clear Filter")}</button>}
     </div>
   </div>
 
-  return <div className="list-content" role="list" aria-label="提示词" ref={content}
+  return <div className="list-content" role="list" aria-label={t("提示词", "Prompts")} ref={content}
     onClick={activate} onKeyDown={navigate}
     onBlur={(event) => { if (cursor && !event.currentTarget.contains(event.relatedTarget)) setCursor(undefined) }}>
     {rows}

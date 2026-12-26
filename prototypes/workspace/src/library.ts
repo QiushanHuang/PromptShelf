@@ -1,3 +1,5 @@
+import { language, t } from "./i18n.ts"
+
 export type Folder = { id: string; name: string; parent?: string }
 export type Prompt = {
   id: string
@@ -38,7 +40,7 @@ function sample(id: string, title: string, body: string, folder: string, tags: s
   return { id, title, body, folder, tags, pinned, updated: "2026-12-03T02:20:00.000Z" }
 }
 
-export const initialLibrary: Library = {
+const chineseSamples: Library = {
   folders: [
     { id: "research", name: "科研" },
     { id: "papers", name: "文献阅读", parent: "research" },
@@ -58,6 +60,54 @@ export const initialLibrary: Library = {
     sample("shorten", "段落压缩", "将下文压缩至 {{字数}} 字，优先保留主张、关键条件和证据。\n\n{{段落}}", "writing", "编辑"),
     sample("draft", "尚待整理的想法", "把想到的零散问题整理成可验证的假设，按证据可获得性排序。", "", ""),
   ],
+}
+
+const readingSample = `## Role
+Help me understand a paper’s research question, evidence, and limitations. Use the paper as your source. Distinguish the authors’ conclusions from your own inferences and flag missing information.
+
+## Input
+- Paper: {{Full paper or excerpt}}
+- Focus: {{Question to investigate}}
+
+## Reading guide
+
+### 1. Question and study design
+In one paragraph, describe the problem the authors set out to solve. Identify the key assumptions and explain how the experiment or simulation distinguishes competing explanations.
+
+### 2. Evidence
+List the results supporting each main conclusion. Cite figures, pages, or sections. Include sample sizes, conditions, and controls that affect interpretation.
+
+### 3. Limitations
+Explain what the results support, what requires additional assumptions, and what is missing. Suggest a follow-up experiment or analysis that could distinguish the most plausible explanations.
+
+## Output
+Organize your answer by question, evidence, limitations, and next step. Define technical terms on first use. Mark missing information as “Not reported”.`
+
+const englishSamples: Library = {
+  folders: [
+    { id: "research", name: "Research" },
+    { id: "papers", name: "Reading Papers", parent: "research" },
+    { id: "experiments", name: "Experiments and Analysis", parent: "research" },
+    { id: "writing", name: "Writing" },
+    { id: "dev", name: "Development" },
+    { id: "daily", name: "Everyday Tasks" },
+  ],
+  prompts: [
+    sample("paper-reading", "Read a Paper and Extract Evidence", readingSample, "papers", "Papers, Evidence", true),
+    sample("translation", "Polish Academic Writing", "## Goal\nPolish this passage while preserving its scientific meaning, terminology, and data. Flag ambiguous sentences.\n\n## Text\n{{Passage}}", "writing", "Editing, Papers", true),
+    sample("review", "Review an Experiment", "## Checklist\nCheck for a testable hypothesis, suitable controls, reproducibility, and sound interpretation.\n\n## Experiment\n{{Experimental design}}", "experiments", "Experiments"),
+    sample("literature", "Compare Papers", "Compare the research questions, metric definitions, samples, and scope of each paper. Identify conflicting evidence and suggest possible causes.\n\n{{Papers and excerpts}}", "papers", "Literature review"),
+    sample("pr-review", "Review Code Changes", "Rank behavior changes that affect existing callers by impact. Include a reproducible check for each.\n\n{{Changes}}", "dev", "Code review"),
+    sample("meeting", "Turn Meeting Notes into Tasks", "Extract agreed actions, owners, and deadlines. Leave unknown fields blank and flag decisions that need confirmation.\n\n{{Meeting notes}}", "daily", "Meetings"),
+    sample("data", "Check Data Quality", "Check for missing values, duplicates, and inconsistent units or groups. List anomalies and explain their likely effects.\n\n{{Data summary}}", "experiments", "Validation"),
+    sample("shorten", "Shorten a Paragraph", "Shorten this paragraph to {{Word count}} words. Preserve the main claim, key conditions, and evidence.\n\n{{Paragraph}}", "writing", "Editing"),
+    sample("draft", "Ideas to Organize", "Turn these loose questions into testable hypotheses. Rank them by how easy it would be to gather evidence.", "", ""),
+  ],
+}
+
+// Pick the standalone preview’s examples once. Saved text belongs to the user.
+export function initialLibrary(): Library {
+  return language() === "en" ? englishSamples : chineseSamples
 }
 
 export function newID() {
@@ -84,7 +134,7 @@ function folderIndex(folders: Folder[]) {
 export function folderPath(folders: Folder[], id: string) {
   const index = folderIndex(folders)
   const cached = index.paths.get(id)
-  if (cached) return cached
+  if (cached !== undefined) return cached || t("未分类", "Unfiled")
   const names: string[] = []
   const seen = new Set<string>()
   let current = index.byID.get(id)
@@ -93,10 +143,10 @@ export function folderPath(folders: Folder[], id: string) {
     names.unshift(current.name)
     current = current.parent ? index.byID.get(current.parent) : undefined
   }
-  const path = names.join(" / ") || "未分类"
+  const path = names.join(" / ")
   index.ancestors.set(id, seen)
   index.paths.set(id, path)
-  return path
+  return path || t("未分类", "Unfiled")
 }
 
 export function inFolder(folders: Folder[], folderID: string, target: string) {
@@ -205,18 +255,27 @@ export function planImport(items: Draft[], library: Prompt[], includeDuplicates:
   return { items: includeDuplicates ? items : unique, duplicates }
 }
 
+// Keep a localized error readable if the language changes while the sheet is open.
+export class ImportError extends Error {
+  describe: () => string
+  constructor(describe: () => string) {
+    super(describe())
+    this.describe = describe
+  }
+}
+
 export function readImport(name: string, text: string): Draft[] {
   const clean = text.replace(/^\uFEFF/, "")
-  if (!clean.trim()) throw Error("文件中没有可导入的内容。")
+  if (!clean.trim()) throw new ImportError(() => t("文件中没有可导入的内容。", "The file has no content to import."))
   if (name.toLowerCase().endsWith(".json")) {
     const parsed = JSON.parse(clean) as unknown
     const list = Array.isArray(parsed) ? parsed : (parsed as { prompts?: unknown } | null)?.prompts
-    if (!Array.isArray(list) || list.length === 0) throw Error("JSON 需要包含非空的提示词列表。")
+    if (!Array.isArray(list) || list.length === 0) throw new ImportError(() => t("JSON 需要包含非空的提示词列表。", "The JSON must contain at least one prompt."))
     return list.map((item: Record<string, unknown> | null, index) => {
       const title = item?.name ?? item?.title
       const body = item?.content ?? item?.body
       if (typeof title !== "string" || !title.trim() || typeof body !== "string" || !body.trim()) {
-        throw Error(`第 ${index + 1} 条提示词缺少名称或正文。`)
+        throw new ImportError(() => t(`第 ${index + 1} 条提示词缺少名称或正文。`, `Prompt ${index + 1} is missing a name or text.`))
       }
       let tags: unknown = item?.tags
       if (!tags && typeof item?.tagsJSON === "string") {
@@ -225,5 +284,5 @@ export function readImport(name: string, text: string): Draft[] {
       return { title: title.trim(), body, folder: "", tags: Array.isArray(tags) ? tags.join(", ") : String(tags ?? "") }
     })
   }
-  return [{ title: name.replace(/\.(md|txt)$/i, "").trim() || "导入的提示词", body: clean, tags: "", folder: "" }]
+  return [{ title: name.replace(/\.(md|txt)$/i, "").trim() || t("导入的提示词", "Imported Prompt"), body: clean, tags: "", folder: "" }]
 }

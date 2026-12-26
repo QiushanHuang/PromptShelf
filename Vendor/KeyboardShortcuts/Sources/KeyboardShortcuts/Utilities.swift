@@ -3,13 +3,32 @@ import SwiftUI
 #if os(macOS)
 import Carbon.HIToolbox
 
+// PromptShelf supports changing language while a shortcut recorder is open.
+// Resolve only the package's own strings. The system-wide language is untouched.
+private let localizationLock = NSLock()
+private var recorderBundle: Bundle?
+
+extension KeyboardShortcuts {
+	public static func setLocalization(_ identifier: String) {
+		let folder = Bundle.module.localizations.first { $0.lowercased() == identifier.lowercased() }
+		let selected = folder.flatMap { Bundle.module.url(forResource: $0, withExtension: "lproj") }
+			.flatMap { Bundle(url: $0) }
+		localizationLock.lock()
+		recorderBundle = selected
+		localizationLock.unlock()
+	}
+}
+
 
 extension String {
 	/**
 	Makes the string localizable.
 	*/
 	var localized: String {
-		NSLocalizedString(self, bundle: .module, comment: self)
+		localizationLock.lock()
+		let bundle = recorderBundle ?? .module
+		localizationLock.unlock()
+		return NSLocalizedString(self, bundle: bundle, comment: self)
 	}
 }
 

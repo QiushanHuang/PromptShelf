@@ -119,7 +119,7 @@ struct ShelfNavigationRow: View {
                 .frame(width: 16)
                 .foregroundStyle(selected ? ShelfPalette.accent(for: scheme) : .secondary)
                 .accessibilityHidden(true)
-            Text(title).lineLimit(1).fontWeight(selected ? .medium : .regular)
+            Text(verbatim: title).lineLimit(1).fontWeight(selected ? .medium : .regular)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 8)
@@ -143,7 +143,7 @@ struct ShelfCopyButton: View {
             HStack(spacing: 6) {
                 Image(systemName: confirmed ? "checkmark" : "doc.on.doc")
                     .contentTransition(reduceMotion ? .identity : .opacity)
-                Text(confirmed ? "已复制" : "复制")
+                Text(confirmed ? L10n.text("已复制", "Copied") : L10n.text("复制", "Copy"))
                     .font(.system(size: 13, weight: .semibold))
                     .lineLimit(1)
                     .contentTransition(reduceMotion ? .identity : .opacity)
@@ -159,8 +159,8 @@ struct ShelfCopyButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(ShelfCopyStyle())
-        .accessibilityLabel(confirmed ? "已复制" : "复制")
-        .help("复制提示词（↵）")
+        .accessibilityLabel(confirmed ? L10n.text("已复制", "Copied") : L10n.text("复制", "Copy"))
+        .help(L10n.text("复制提示词（↵）", "Copy Prompt (↵)"))
     }
 }
 

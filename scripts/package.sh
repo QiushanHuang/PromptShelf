@@ -37,7 +37,8 @@ ln -s /Applications "$stage/volume/Applications"
 hdiutil create -quiet -volname 'PromptShelf' -srcfolder "$stage/volume" -format UDZO -fs HFS+ "$stage/$dmg"
 hdiutil verify -quiet "$stage/$dmg"
 cp examples/Starter.json "$stage/Starter.json"
-(cd "$stage" && shasum -a 256 "$dmg" "$zip" Starter.json > SHA256SUMS.txt)
-cp "$stage/$dmg" "$stage/$zip" "$stage/Starter.json" "$stage/SHA256SUMS.txt" "$artifact_dir/"
+cp examples/Starter.en.json "$stage/Starter.en.json"
+(cd "$stage" && shasum -a 256 "$dmg" "$zip" Starter.json Starter.en.json > SHA256SUMS.txt)
+cp "$stage/$dmg" "$stage/$zip" "$stage/Starter.json" "$stage/Starter.en.json" "$stage/SHA256SUMS.txt" "$artifact_dir/"
 (cd "$artifact_dir" && shasum -a 256 -c SHA256SUMS.txt)
 printf 'Built %s\nArchives in %s\n' "$app" "$artifact_dir"

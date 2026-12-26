@@ -21,6 +21,7 @@ final class AppState: ObservableObject {
     private let hotkeys: any HotkeyManaging
     private let notificationCenter: NotificationCenter
     private var terminationObserver: NSObjectProtocol?
+    private var localeObserver: NSObjectProtocol?
 
     init(
         dbWriter: any DatabaseWriter = DatabaseManager.shared.dbWriter,
@@ -42,6 +43,14 @@ final class AppState: ObservableObject {
         self.launcher = launcher ?? LauncherCoordinator()
         self.hotkeys = hotkeys ?? HotkeyManager()
         self.notificationCenter = notificationCenter
+        localeObserver = NotificationCenter.default.addObserver(
+            forName: NSLocale.currentLocaleDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.settings.language == .system else { return }
+                L10n.apply(.system)
+            }
+        }
 
         self.launcher.configure(
             searchEngine: self.searchEngine,
@@ -81,6 +90,10 @@ final class AppState: ObservableObject {
     }
 
     func terminate() {
+        if let localeObserver {
+            NotificationCenter.default.removeObserver(localeObserver)
+            self.localeObserver = nil
+        }
         notch?.stop()
         hotkeys.stop()
         launcher.cleanup()

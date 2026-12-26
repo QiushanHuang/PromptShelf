@@ -1,4 +1,5 @@
 import * as React from "react"
+import { t } from "../../i18n.ts"
 import { Command as CommandPrimitive } from "cmdk"
 import { cn } from "@/lib/utils"
 import { SearchIcon } from "lucide-react"
@@ -28,8 +29,8 @@ function Command({
 }
 
 function CommandDialog({
-  title = "Command Palette",
-  description = "Search for a command to run...",
+  title = t("命令面板", "Command Palette"),
+  description = t("查找要执行的操作", "Search for a command to run"),
   children,
   className,
   showCloseButton = true,

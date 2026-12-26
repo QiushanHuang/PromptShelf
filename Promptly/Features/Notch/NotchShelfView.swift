@@ -12,7 +12,7 @@ struct NotchShelfView: View {
     var preview: NotchPreviewPresenter?
 
     @FocusState private var searchFocused: Bool
-    @State private var libraryError: String?
+    @State private var libraryError: (any Error)?
     @State private var observationGeneration = 0
 
     var body: some View {
@@ -55,13 +55,7 @@ struct NotchShelfView: View {
             }
             if !Task.isCancelled { searchFocused = true }
         }
-        .alert("提示词已复制", isPresented: Binding(
-            get: { viewModel.pasteFallbackError != nil },
-            set: { if !$0 { viewModel.dismissPasteFallback() } }
-        )) {
-            Button("手动粘贴", role: .cancel) { viewModel.dismissPasteFallback() }
-            Button("打开辅助功能设置") { AccessibilityService.shared.openAccessibilitySettings() }
-        } message: { Text("自动粘贴需要辅助功能权限。你也可以返回原应用，按 ⌘V 粘贴。") }
+        .shelfPasteAlert(for: viewModel)
     }
 
     private var hasQuery: Bool {
@@ -80,14 +74,14 @@ struct NotchShelfView: View {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(Color.white.opacity(0.7))
                     .accessibilityHidden(true)
-                TextField("搜索提示词", text: Binding(
+                TextField(L10n.text("搜索提示词", "Search prompts"), text: Binding(
                     get: { viewModel.query },
                     set: { viewModel.searchNotch($0) }
                 ))
                     .textFieldStyle(.plain)
                     .foregroundStyle(Color.white)
                     .focused($searchFocused)
-                    .accessibilityLabel("搜索提示词")
+                    .accessibilityLabel(L10n.text("搜索提示词", "Search prompts"))
                     .accessibilityIdentifier("notch.search")
                     .onSubmit { viewModel.copySelected() }
                 if hasQuery {
@@ -100,9 +94,9 @@ struct NotchShelfView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("清除搜索")
+                    .accessibilityLabel(L10n.text("清除搜索", "Clear Search"))
                     .accessibilityIdentifier("notch.clearSearch")
-                    .help("清除搜索")
+                    .help(L10n.text("清除搜索", "Clear Search"))
                 }
             }
             .padding(.horizontal, 11)
@@ -111,28 +105,28 @@ struct NotchShelfView: View {
             Button { openWorkspace(mode: .notes) } label: {
                 Image(systemName: "rectangle.grid.1x2").frame(width: 26, height: 30)
             }
-            .accessibilityLabel("连续浏览提示词")
+            .accessibilityLabel(L10n.text("连续浏览提示词", "Browse Prompts"))
             .accessibilityIdentifier("notch.notes")
-            .help("在工作台连续浏览和编辑提示词")
+            .help(L10n.text("在工作台连续浏览和编辑提示词", "Browse and edit prompts in Workbench"))
             Button(action: onOpenLibrary) {
                 Image(systemName: "rectangle.split.3x1").frame(width: 26, height: 30)
             }
-            .accessibilityLabel("打开提示词库")
+            .accessibilityLabel(L10n.text("打开提示词库", "Open Prompt Library"))
             .accessibilityIdentifier("notch.openLibrary")
-            .help("打开提示词库")
+            .help(L10n.text("打开提示词库", "Open Prompt Library"))
             Button { openWorkspace(mode: .editor) } label: {
                 Image(systemName: "square.and.pencil").frame(width: 26, height: 30)
             }
-            .accessibilityLabel("打开工作台")
+            .accessibilityLabel(L10n.text("打开工作台", "Open Workbench"))
             .accessibilityIdentifier("notch.workspace")
-            .help("在分栏中编辑")
+            .help(L10n.text("在分栏中编辑", "Edit in Split View"))
             Divider().frame(height: 14)
             Button(action: onClose) {
                 Image(systemName: "xmark").frame(width: 24, height: 30)
             }
-            .accessibilityLabel("收起")
+            .accessibilityLabel(L10n.text("收起", "Collapse"))
             .accessibilityIdentifier("notch.close")
-            .help("收起（Esc）")
+            .help(L10n.text("收起（Esc）", "Collapse (Esc)"))
         }
         .buttonStyle(.plain)
         .font(.system(size: 13))
@@ -185,12 +179,14 @@ struct NotchShelfView: View {
         VStack(spacing: 12) {
             if libraryError != nil || viewModel.searchError != nil {
                 HStack(spacing: 6) {
-                    Text("暂时无法读取提示词")
+                    Text(L10n.text("暂时无法读取提示词", "Couldn’t Load Prompts"))
+                    let detail = libraryError?.localizedDescription
+                        ?? L10n.text("搜索失败，请重试。", "Couldn’t complete the search. Try again.")
                     Image(systemName: "info.circle")
-                        .help(libraryError ?? viewModel.searchError?.message ?? "")
-                        .accessibilityLabel(libraryError ?? viewModel.searchError?.message ?? "读取失败")
+                        .help(detail)
+                        .accessibilityLabel(detail)
                 }
-                Button("重试") {
+                Button(L10n.text("重试", "Retry")) {
                     if libraryError != nil {
                         libraryError = nil
                         observationGeneration += 1
@@ -200,25 +196,25 @@ struct NotchShelfView: View {
                 .accessibilityIdentifier("notch.retrySearch")
                 .shelfAction()
             } else if viewModel.isSearching || viewModel.notchNavigation == nil {
-                ProgressView().controlSize(.small).accessibilityLabel("正在搜索")
+                ProgressView().controlSize(.small).accessibilityLabel(L10n.text("正在搜索", "Searching"))
             } else if hasQuery {
-                Text("当前范围没有匹配项").foregroundStyle(Color.white.opacity(0.7))
+                Text(L10n.text("当前范围没有匹配项", "No matches in this view")).foregroundStyle(Color.white.opacity(0.7))
                 HStack(spacing: 8) {
-                    Button("清除搜索") { viewModel.searchNotch("") }
+                    Button(L10n.text("清除搜索", "Clear Search")) { viewModel.searchNotch("") }
                         .accessibilityIdentifier("notch.emptyClearSearch")
                     if viewModel.scope != .all || viewModel.notchNavigation?.rootID != nil {
-                        Button("搜索全库") { viewModel.selectNotchRoot(nil) }
+                        Button(L10n.text("搜索全库", "Search All Prompts")) { viewModel.selectNotchRoot(nil) }
                     }
                 }
                 .shelfAction()
             } else {
                 Text(viewModel.scope.emptyTitle).foregroundStyle(Color.white.opacity(0.7))
                 if viewModel.scope == .all && viewModel.notchNavigation?.rootID == nil {
-                    Button("打开提示词库", action: onOpenLibrary)
+                    Button(L10n.text("打开提示词库", "Open Prompt Library"), action: onOpenLibrary)
                         .accessibilityIdentifier("notch.emptyLibrary")
                         .shelfAction()
                 } else {
-                    Button("查看全库") { viewModel.selectNotchRoot(nil) }
+                    Button(L10n.text("查看全库", "Show All Prompts")) { viewModel.selectNotchRoot(nil) }
                         .shelfAction()
                 }
             }
@@ -239,7 +235,7 @@ struct NotchShelfView: View {
             }
         } catch is CancellationError { } catch {
             viewModel.libraryUnavailable = true
-            libraryError = "无法读取提示词库：\(error.localizedDescription)"
+            libraryError = error
         }
     }
 }

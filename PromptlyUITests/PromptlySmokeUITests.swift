@@ -43,8 +43,8 @@ final class PromptlySmokeUITests: XCTestCase {
         XCTAssertTrue(searchField.waitForExistence(timeout: 5))
         clearAndType(in: searchField, text: "failure")
 
-        XCTAssertTrue(app.buttons["Retry"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["No results"].exists)
+        XCTAssertTrue(app.buttons["重试"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["没有匹配项"].exists)
     }
 
     func test_editSeededPromptMakesChangedContentSearchable() throws {
@@ -100,9 +100,9 @@ final class PromptlySmokeUITests: XCTestCase {
         let menu = launchApp(identifier: identifier, shouldReset: false)
         let disclosure = menu.buttons["folder.disclosure.ui-root-folder"]
         XCTAssertTrue(disclosure.waitForExistence(timeout: 2))
-        XCTAssertEqual(disclosure.value as? String, "Collapsed")
+        XCTAssertEqual(disclosure.value as? String, "已收起")
         disclosure.click()
-        waitForValue("Expanded", in: disclosure)
+        waitForValue("已展开", in: disclosure)
     }
 
     func test_folderCreationAndDeletionWarningCancel() throws {
@@ -137,7 +137,7 @@ final class PromptlySmokeUITests: XCTestCase {
         let app = launchApp(identifier: identifier, surface: "settingsGeneral")
         let appearance = app.descendants(matching: .any).matching(identifier: "settings.appearancePicker").firstMatch
         XCTAssertTrue(appearance.waitForExistence(timeout: 5))
-        for identifier in ["settings.launchAtLogin", "settings.showInDock", "settings.notchEnabled"] {
+        for identifier in ["settings.launchAtLogin", "settings.showInDock", "settings.notchEnabled", "settings.language"] {
             XCTAssertTrue(app.descendants(matching: .any).matching(identifier: identifier).firstMatch.exists)
         }
         XCTAssertFalse(app.checkBoxes["播放声音"].exists)
@@ -185,7 +185,7 @@ final class PromptlySmokeUITests: XCTestCase {
         let resultRow = searchForSeedPrompt(in: app)
         resultRow.tap()
 
-        expectation(for: NSPredicate(format: "value == 'Copied'"), evaluatedWith: resultRow)
+        expectation(for: NSPredicate(format: "value == '已复制'"), evaluatedWith: resultRow)
         waitForExpectations(timeout: 2)
     }
 
@@ -197,13 +197,13 @@ final class PromptlySmokeUITests: XCTestCase {
         let deleteMenuItem = contextMenuDeleteItem(in: app)
         XCTAssertTrue(deleteMenuItem.waitForExistence(timeout: 2))
         deleteMenuItem.click()
-        XCTAssertTrue(app.staticTexts["Delete Prompt?"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts["删除提示词？"].waitForExistence(timeout: 2))
         cancelButton(in: app).click()
         XCTAssertTrue(row.waitForExistence(timeout: 2))
 
         row.rightClick()
         contextMenuDeleteItem(in: app).click()
-        app.sheets.buttons["Delete"].click()
+        app.sheets.buttons["删除"].click()
 
         expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: row)
         waitForExpectations(timeout: 5)
@@ -222,9 +222,9 @@ final class PromptlySmokeUITests: XCTestCase {
         let deleteMenuItem = contextMenuDeleteItem(in: app)
         XCTAssertTrue(deleteMenuItem.waitForExistence(timeout: 2))
         deleteMenuItem.click()
-        app.sheets.buttons["Delete"].click()
+        app.sheets.buttons["删除"].click()
 
-        XCTAssertTrue(app.sheets.buttons["Retry"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.sheets.buttons["重试"].waitForExistence(timeout: 5))
         XCTAssertTrue(cancelButton(in: app).exists)
         cancelButton(in: app).click()
         XCTAssertTrue(row.exists)
@@ -314,7 +314,7 @@ extension PromptlySmokeUITests {
         usedIdentifiers.insert(identifier)
         let app = XCUIApplication()
         app.launchArguments = [
-            "-ui-testing", "-ui-testing-id", identifier
+            "-ui-testing", "-ui-testing-id", identifier, "-AppleLanguages", "(zh-Hans)"
         ]
         if shouldSeed { app.launchArguments.append("-ui-testing-seed") }
         if shouldReset { app.launchArguments.append("-ui-testing-reset") }

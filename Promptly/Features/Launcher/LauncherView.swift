@@ -7,7 +7,7 @@ struct LauncherView: View {
     @StateObject private var viewModel: LauncherViewModel
     @State private var folders: [Folder] = []
     @State private var pendingDelete: Prompt?
-    @State private var libraryError: String?
+    @State private var libraryError: (any Error)?
     @State private var libraryObservation = 0
     @State private var windowVisible = true
     @FocusState private var searchFocused: Bool
@@ -60,35 +60,32 @@ struct LauncherView: View {
             if selectedFolder == nil || folders.contains(where: { $0.id == selectedFolder }) { applyFilter() }
         }
         .onChange(of: viewModel.scope) { viewModel.filterChanged() }
-        .alert("删除提示词？", isPresented: Binding(
+        .alert(L10n.text("删除提示词？", "Delete Prompt?"), isPresented: Binding(
             get: { pendingDelete != nil },
             set: { if !$0 { pendingDelete = nil } }
         )) {
-            Button("删除", role: .destructive) {
+            Button(L10n.text("删除", "Delete"), role: .destructive) {
                 if let prompt = pendingDelete { viewModel.deletePrompt(prompt) }
                 pendingDelete = nil
             }
-            Button("取消", role: .cancel) { pendingDelete = nil }
-        } message: { Text("“\(pendingDelete?.name ?? "")”将被永久删除，无法撤销。") }
-        .alert("操作未完成", isPresented: Binding(
+            Button(L10n.text("取消", "Cancel"), role: .cancel) { pendingDelete = nil }
+        } message: { Text(verbatim: deleteMessage) }
+        .alert(L10n.text("操作未完成", "Action Failed"), isPresented: Binding(
             get: { viewModel.actionError != nil },
             set: { if !$0 { viewModel.actionError = nil } }
         )) {
-            Button("好") { viewModel.actionError = nil }
-        } message: { Text(viewModel.actionError ?? "") }
-        .alert("提示词已复制", isPresented: Binding(
-            get: { viewModel.pasteFallbackError != nil },
-            set: { if !$0 { viewModel.dismissPasteFallback() } }
-        )) {
-            Button("打开辅助功能设置") { AccessibilityService.shared.openAccessibilitySettings() }
-            Button("手动粘贴", role: .cancel) { viewModel.dismissPasteFallback() }
-        } message: { Text("自动粘贴需要辅助功能权限。你也可以返回原应用，按 ⌘V 粘贴。") }
+            Button(L10n.text("好", "OK")) { viewModel.actionError = nil }
+        } message: { Text(verbatim: viewModel.actionError?.message ?? "") }
+        .shelfPasteAlert(for: viewModel)
     }
-
 }
 
 extension LauncherView {
     private var selectedFolder: String? { viewModel.selectedFolderId }
+    private var deleteMessage: String {
+        guard let prompt = pendingDelete else { return "" }
+        return PendingDeletion.prompt(id: prompt.id, name: prompt.name).message
+    }
 
     private var currentScopeTitle: String {
         guard let name = folders.first(where: { $0.id == selectedFolder })?.name else { return viewModel.scope.title }
@@ -135,7 +132,7 @@ extension LauncherView {
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                Text(currentScopeTitle)
+                Text(verbatim: currentScopeTitle)
                     .font(.system(size: 20, weight: .semibold))
                     .lineLimit(1)
                     .accessibilityAddTraits(.isHeader)
@@ -144,7 +141,7 @@ extension LauncherView {
                     Text(viewModel.visibleResults.count, format: .number)
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
-                        .accessibilityLabel("\(viewModel.visibleResults.count) 条提示词")
+                        .accessibilityLabel(PromptScope.countLabel(viewModel.visibleResults.count))
                 }
                 if let tag = viewModel.topicTag {
                     LauncherTopicFilter(title: tag) {
@@ -154,14 +151,14 @@ extension LauncherView {
                 }
                 Spacer(minLength: 8)
                 Button(action: openWorkspace) {
-                    Label("工作台", systemImage: "rectangle.split.3x1")
+                    Label(L10n.text("工作台", "Workbench"), systemImage: "rectangle.split.3x1")
                 }
                 .accessibilityIdentifier("launcher.workspace")
-                .help("在工作台中继续编辑")
+                .help(L10n.text("在工作台中继续编辑", "Continue editing in Workbench"))
                 .shelfAction()
                 if !showsEmptyCreateAction {
                     Button { openPrompt(newPromptRoute) } label: {
-                        Label("新建提示词", systemImage: "plus")
+                        Label(L10n.text("新建提示词", "New Prompt"), systemImage: "plus")
                     }
                     .accessibilityIdentifier("launcher.newPrompt")
                     .shelfAction()
@@ -169,12 +166,14 @@ extension LauncherView {
             }
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
-                TextField("搜索提示词", text: Binding(get: { viewModel.query }, set: viewModel.searchLauncher))
+                TextField(L10n.text("搜索提示词", "Search prompts"), text: Binding(
+                    get: { viewModel.query }, set: viewModel.searchLauncher
+                ))
                     .textFieldStyle(.plain)
                     .focused($searchFocused)
-                    .accessibilityLabel("搜索提示词")
+                    .accessibilityLabel(L10n.text("搜索提示词", "Search prompts"))
                     .accessibilityIdentifier("launcher.searchField")
-                    .help("搜索当前范围内的标题、正文、标签和分类")
+                    .help(L10n.text("搜索当前范围内的标题、正文、标签和分类", "Search titles, text, tags, and folders in this view"))
                     .onSubmit { viewModel.copySelected() }
                 if hasQuery {
                     Button {
@@ -185,9 +184,9 @@ extension LauncherView {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
-                    .accessibilityLabel("清除搜索")
+                    .accessibilityLabel(L10n.text("清除搜索", "Clear Search"))
                     .accessibilityIdentifier("launcher.clearSearch")
-                    .help("清除搜索")
+                    .help(L10n.text("清除搜索", "Clear Search"))
                 }
             }
             .padding(.horizontal, 12)
@@ -216,32 +215,32 @@ extension LauncherView {
                         selected: selectedFolder == nil && viewModel.scope == scope
                     )
                 }
-                .accessibilityLabel(scope == .recent ? scope.title : scope.title + "提示词")
+                .accessibilityLabel(scope.accessibilityTitle)
                 .accessibilityIdentifier("launcher.scope.\(scope.rawValue)")
             }
             Divider().padding(.top, 6)
             HStack(spacing: 4) {
-                Text("分类").font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                Text(L10n.text("分类", "Folders")).font(.caption.weight(.medium)).foregroundStyle(.secondary)
                 Spacer()
                 Button { openFolder(.new) } label: {
                     Image(systemName: "plus").frame(width: 28, height: 28)
                 }
-                .accessibilityLabel("新建分类")
-                .help("新建分类")
+                .accessibilityLabel(L10n.text("新建分类", "New Folder"))
+                .help(L10n.text("新建分类", "New Folder"))
                 .accessibilityIdentifier("launcher.newFolder")
                 Button {
                     viewModel.dismiss()
                     WindowOpener.openFolderManagement()
                 } label: {
-                    Text("管理")
+                    Text(L10n.text("管理", "Manage"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .frame(minWidth: 32, minHeight: 28)
                         .contentShape(Rectangle())
                 }
-                .accessibilityLabel("管理分类")
+                .accessibilityLabel(L10n.text("管理分类", "Manage Folders"))
                 .accessibilityIdentifier("launcher.manageFolders")
-                .help("管理分类")
+                .help(L10n.text("管理分类", "Manage Folders"))
             }
             .padding(.leading, 8)
             ScrollView {
@@ -263,8 +262,10 @@ extension LauncherView {
                         .help(entry.folder.name)
                         .accessibilityAddTraits(selectedFolder == entry.folder.id ? [.isSelected] : [])
                         .contextMenu {
-                            Button("新建子分类…") { openFolder(.newInFolder(folderId: entry.folder.id)) }
-                            Button("编辑分类…") { openFolder(.edit(folderId: entry.folder.id)) }
+                            Button(L10n.text("新建子分类…", "New Subfolder…")) {
+                                openFolder(.newInFolder(folderId: entry.folder.id))
+                            }
+                            Button(L10n.text("编辑分类…", "Edit Folder…")) { openFolder(.edit(folderId: entry.folder.id)) }
                         }
                     }
                 }
@@ -272,65 +273,65 @@ extension LauncherView {
             Spacer(minLength: 0)
             Divider()
             HStack {
-                SettingsLink { Label("设置", systemImage: "gearshape") }
-                    .accessibilityLabel("设置")
-                    .help("设置")
+                SettingsLink { Label(L10n.text("设置", "Settings"), systemImage: "gearshape") }
+                    .accessibilityLabel(L10n.text("设置", "Settings"))
+                    .help(L10n.text("设置", "Settings"))
                 Spacer()
                 Menu {
-                    Button("关于 PromptShelf") { NSApp.orderFrontStandardAboutPanel(nil) }
+                    Button(L10n.text("关于 PromptShelf", "About PromptShelf")) { NSApp.orderFrontStandardAboutPanel(nil) }
                     Divider()
-                    Button("退出 PromptShelf") { NSApp.terminate(nil) }
+                    Button(L10n.text("退出 PromptShelf", "Quit PromptShelf")) { NSApp.terminate(nil) }
                 } label: { Image(systemName: "ellipsis.circle") }
                 .menuIndicator(.hidden)
-                .accessibilityLabel("应用菜单")
-                .help("应用菜单")
+                .accessibilityLabel(L10n.text("应用菜单", "App Menu"))
+                .help(L10n.text("应用菜单", "App Menu"))
                 .fixedSize()
             }.padding(8)
         }
         .buttonStyle(.plain)
         .padding(12)
     }
-
 }
 
 extension LauncherView {
     private var emptyState: some View {
         VStack(spacing: 12) {
             if let libraryError {
-                Text("无法读取提示词库").font(.headline)
-                Button("重试") {
+                Text(L10n.text("无法读取提示词库", "Couldn’t Load the Prompt Library")).font(.headline)
+                Button(L10n.text("重试", "Retry")) {
                     self.libraryError = nil
                     libraryObservation += 1
                 }
-                .help(libraryError)
+                .help(libraryError.localizedDescription)
             } else if viewModel.isSearching {
-                ProgressView().accessibilityLabel("正在搜索")
-            } else if let error = viewModel.searchError {
-                Text("搜索失败").font(.headline)
-                Button("重试") { viewModel.retrySearch() }.help(error.message)
+                ProgressView().accessibilityLabel(L10n.text("正在搜索", "Searching"))
+            } else if viewModel.searchError != nil {
+                Text(L10n.text("搜索失败", "Search Failed")).font(.headline)
+                Button(L10n.text("重试", "Retry")) { viewModel.retrySearch() }
+                    .help(L10n.text("重新搜索当前范围", "Search this view again"))
             } else {
                 Image(systemName: hasQuery ? "magnifyingglass" : viewModel.scope.symbol)
                     .font(.system(size: 25, weight: .regular))
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
-                Text(hasQuery ? "没有匹配项" : viewModel.scope.emptyTitle)
+                Text(hasQuery ? L10n.text("没有匹配项", "No Matches") : viewModel.scope.emptyTitle)
                     .font(.headline)
                 if hasQuery {
                     HStack(spacing: 8) {
-                        Button("清除搜索") {
+                        Button(L10n.text("清除搜索", "Clear Search")) {
                             viewModel.searchLauncher("")
                             searchFocused = true
                         }
                         .accessibilityIdentifier("launcher.emptyClearSearch")
                         if selectedFolder != nil || viewModel.scope != .all {
-                            Button("搜索全部") { selectScope(.all) }
+                            Button(L10n.text("搜索全部", "Search All")) { selectScope(.all) }
                         }
                     }
                 } else if viewModel.scope != .all {
-                    Button("查看全部") { selectScope(.all) }
+                    Button(L10n.text("查看全部", "Show All")) { selectScope(.all) }
                 } else {
                     Button { openPrompt(newPromptRoute) } label: {
-                        Label("新建提示词", systemImage: "plus")
+                        Label(L10n.text("新建提示词", "New Prompt"), systemImage: "plus")
                     }
                     .shelfAction(prominent: true)
                     .accessibilityIdentifier("launcher.newPrompt")
@@ -376,7 +377,7 @@ extension LauncherView {
         VStack(alignment: .leading, spacing: 0) {
             if let prompt = viewModel.selectedResult?.prompt {
                 HStack(alignment: .top, spacing: 8) {
-                    Text(prompt.name)
+                    Text(verbatim: prompt.name)
                         .font(.system(size: 19, weight: .semibold))
                         .lineLimit(2)
                         .help(prompt.name)
@@ -387,21 +388,21 @@ extension LauncherView {
                     }
                     .buttonStyle(.borderless)
                     .foregroundStyle(prompt.isFavorite ? ShelfPalette.accent(for: scheme) : .secondary)
-                    .accessibilityLabel(prompt.isFavorite ? "取消置顶" : "置顶")
-                    .help(prompt.isFavorite ? "取消置顶" : "置顶")
+                    .accessibilityLabel(prompt.isFavorite ? L10n.text("取消置顶", "Unpin") : L10n.text("置顶", "Pin"))
+                    .help(prompt.isFavorite ? L10n.text("取消置顶", "Unpin") : L10n.text("置顶", "Pin"))
                     Menu { promptActions(prompt) } label: {
                         Image(systemName: "ellipsis").frame(width: 24, height: 28)
-                            .accessibilityLabel("更多操作")
+                            .accessibilityLabel(L10n.text("更多操作", "More Actions"))
                     }
                     .menuIndicator(.hidden)
                     .menuStyle(.borderlessButton)
                     .fixedSize()
-                    .accessibilityLabel("更多操作")
-                    .help("更多操作")
+                    .accessibilityLabel(L10n.text("更多操作", "More Actions"))
+                    .help(L10n.text("更多操作", "More Actions"))
                 }
                 let details = [viewModel.selectedResult?.folderName].compactMap { $0 } + prompt.tags
                 if !details.isEmpty {
-                    Text(details.joined(separator: "  ·  "))
+                    Text(verbatim: details.joined(separator: "  ·  "))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
@@ -409,7 +410,7 @@ extension LauncherView {
                         .padding(.top, 4)
                 }
                 ScrollView {
-                    Text(prompt.content)
+                    Text(verbatim: prompt.content)
                         .font(.system(size: 14))
                         .lineSpacing(5)
                         .textSelection(.enabled)
@@ -420,15 +421,15 @@ extension LauncherView {
                 .padding(.vertical, 16)
                 Divider()
                 HStack(spacing: 8) {
-                    Button { viewModel.editSelected() } label: { Label("编辑", systemImage: "pencil") }
-                        .help("编辑提示词（⌘E）")
+                    Button { viewModel.editSelected() } label: { Label(L10n.text("编辑", "Edit"), systemImage: "pencil") }
+                        .help(L10n.text("编辑提示词（⌘E）", "Edit Prompt (⌘E)"))
                         .disabled(viewModel.isSearching)
                         .shelfAction()
                     Spacer()
                     Image(systemName: "info.circle")
                         .foregroundStyle(.secondary)
-                        .accessibilityLabel("快捷键说明")
-                        .help("↵ 复制\n⇧↵ 自动粘贴\n⌘E 编辑\n↑↓ 选择\nEsc 收起")
+                        .accessibilityLabel(L10n.text("快捷键说明", "Keyboard Shortcuts"))
+                        .help(LauncherWindow.shortcutHelp)
                     ShelfCopyButton(
                         confirmed: viewModel.showCopyConfirmation,
                         compact: false,
@@ -444,17 +445,17 @@ extension LauncherView {
     }
 
     @ViewBuilder private func promptActions(_ prompt: Prompt) -> some View {
-        Button("复制") { viewModel.selectedResultId = prompt.id; viewModel.copySelected() }
-        Button("编辑") { openPrompt(.edit(promptId: prompt.id)) }
-        Button(prompt.isFavorite ? "取消置顶" : "置顶") { viewModel.togglePin(prompt) }
+        Button(L10n.text("复制", "Copy")) { viewModel.selectedResultId = prompt.id; viewModel.copySelected() }
+        Button(L10n.text("编辑", "Edit")) { openPrompt(.edit(promptId: prompt.id)) }
+        Button(prompt.isFavorite ? L10n.text("取消置顶", "Unpin") : L10n.text("置顶", "Pin")) { viewModel.togglePin(prompt) }
             .accessibilityIdentifier("launcher.pinMenuItem")
         if prompt.isFavorite {
-            Button("置顶上移") { viewModel.movePin(prompt, direction: -1) }
-            Button("置顶下移") { viewModel.movePin(prompt, direction: 1) }
+            Button(L10n.text("置顶上移", "Move Pin Up")) { viewModel.movePin(prompt, direction: -1) }
+            Button(L10n.text("置顶下移", "Move Pin Down")) { viewModel.movePin(prompt, direction: 1) }
         }
         Divider()
-        Button("创建副本") { viewModel.duplicatePrompt(prompt) }
-        Button("删除…", role: .destructive) { pendingDelete = prompt }
+        Button(L10n.text("创建副本", "Duplicate")) { viewModel.duplicatePrompt(prompt) }
+        Button(L10n.text("删除…", "Delete…"), role: .destructive) { pendingDelete = prompt }
     }
 
     private func applyFilter() {
@@ -493,7 +494,7 @@ extension LauncherView {
             }
         } catch is CancellationError { } catch {
             viewModel.libraryUnavailable = true
-            libraryError = "无法读取提示词库：\(error.localizedDescription)"
+            libraryError = error
         }
     }
 }

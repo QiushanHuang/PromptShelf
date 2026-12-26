@@ -1,5 +1,16 @@
 # Releases · 版本记录
 
+## [0.13.0](https://github.com/QiushanHuang/PromptShelf/releases/tag/v0.13.0) · 2026-12-26
+
+**English and Simplified Chinese · 中英双语**
+
+- Select the interface language in the workbench or native settings. The same preference controls the notch, Quick Panel, editors, folders, references, alerts, keyboard recorder and accessibility labels.
+- Switch while editing without reloading the document. Existing prompts, user-defined names and tags retain their original text.
+- Search commands in either language and import [English](examples/Starter.en.json) or [Chinese](examples/Starter.json) examples. Each library contains 12 prompts with independent IDs.
+- The [README](README.md) now presents English first and Chinese second, with linked badges, localized animated tours and screenshots. [Release notes and upgrade instructions](docs/releases/v0.13.0.md)
+
+在工作台或原生设置中切换简体中文、英语或跟随系统，当前文档与文字选区会保留。快速查找支持两种语言的命令。新增英文示例库，与原有中文示例可同时导入。项目首页按英文在前、中文在后重排，配有可点击徽标和两套动画。[中文更新说明与升级步骤](docs/releases/v0.13.0.md#中文)
+
 ## [0.12.5](https://github.com/QiushanHuang/PromptShelf/releases/tag/v0.12.5) · 2026-12-26
 
 **Notch scrolling and motion · 刘海滚动与动效**

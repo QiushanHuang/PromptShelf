@@ -20,9 +20,9 @@ struct HotkeySettingsView: View {
 
     var body: some View {
         Form {
-            Section("全局快捷键") {
-                HStack(spacing: 12) {
-                    Text("打开提示词面板")
+            Section(L10n.text("全局快捷键", "Global Shortcut")) {
+                HStack(spacing: 8) {
+                    Text(L10n.text("打开快捷面板", "Open Quick Panel"))
                     Spacer(minLength: 8)
                     ShortcutRecorderControl(name: shortcutName, focusRequest: recorderFocusRequest) {
                         shortcutSettings.recorderDidChange($0)
@@ -30,20 +30,20 @@ struct HotkeySettingsView: View {
                     .frame(width: 144, height: 28)
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("settings.shortcutRecorder")
-                    .accessibilityLabel("唤出面板快捷键")
-                    Button("修改快捷键") { recorderFocusRequest += 1 }
+                    .accessibilityLabel(L10n.text("唤出面板快捷键", "Open Quick Panel shortcut"))
+                    Button(L10n.text("修改快捷键", "Change Shortcut")) { recorderFocusRequest += 1 }
                         .buttonStyle(.borderedProminent)
                         .accessibilityIdentifier("settings.modifyShortcut")
                 }
                 HStack(spacing: 8) {
                     Spacer()
-                    Button("恢复默认") { shortcutSettings.restoreDefault() }
+                    Button(L10n.text("恢复默认", "Restore Default")) { shortcutSettings.restoreDefault() }
                         .disabled(shortcutSettings.isDefault)
                         .accessibilityIdentifier("settings.resetShortcut")
-                        .help("恢复为 ⇧⌘P")
-                    Button("清除") { shortcutSettings.clear() }
+                        .help(L10n.text("恢复为 ⇧⌘P", "Restore ⇧⌘P"))
+                    Button(L10n.text("清除", "Clear")) { shortcutSettings.clear() }
                         .disabled(shortcutSettings.shortcut == nil)
-                        .accessibilityLabel("清除全局快捷键")
+                        .accessibilityLabel(L10n.text("清除全局快捷键", "Clear global shortcut"))
                         .accessibilityIdentifier("settings.clearShortcut")
                 }
                 if let message = shortcutSettings.errorMessage {
@@ -54,19 +54,21 @@ struct HotkeySettingsView: View {
                 }
             }
 
-            Section("辅助功能权限") {
+            Section(L10n.text("辅助功能权限", "Accessibility Access")) {
                 LabeledContent {
                     HStack(spacing: 8) {
                         Label(
-                            accessibilityService.hasPermission ? "已允许" : "未允许",
+                            accessibilityService.hasPermission
+                                ? L10n.text("已允许", "Allowed")
+                                : L10n.text("未允许", "Not allowed"),
                             systemImage: accessibilityService.hasPermission ? "checkmark.circle" : "lock"
                         )
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("settings.pastePermissionStatus")
-                        Button("系统设置…") {
+                        Button(L10n.text("系统设置…", "System Settings…")) {
                             accessibilityService.openAccessibilitySettings()
                         }
-                        .accessibilityLabel("打开辅助功能设置")
+                        .accessibilityLabel(L10n.text("打开辅助功能设置", "Open Accessibility settings"))
                         .accessibilityIdentifier("settings.openAccessibility")
                         Button {
                             accessibilityService.refreshPermission()
@@ -74,22 +76,22 @@ struct HotkeySettingsView: View {
                             Image(systemName: "arrow.clockwise").frame(width: 24, height: 24)
                         }
                         .buttonStyle(.borderless)
-                        .accessibilityLabel("刷新辅助功能授权状态")
-                        .help("刷新授权状态")
+                        .accessibilityLabel(L10n.text("刷新辅助功能授权状态", "Refresh Accessibility permission status"))
+                        .help(L10n.text("刷新授权状态", "Refresh permission status"))
                     }
                 } label: {
                     HStack(spacing: 6) {
-                        Text("自动粘贴")
+                        Text(L10n.text("自动粘贴", "Auto-paste"))
                         Image(systemName: "info.circle")
                             .foregroundStyle(.secondary)
-                            .help("Shift＋回车会粘贴到原应用，需要辅助功能权限。复制无需授权。")
-                            .accessibilityLabel("自动粘贴需要辅助功能权限，复制无需授权")
+                            .help(pasteHelp)
+                            .accessibilityLabel(pasteHelp)
                     }
                 }
             }
 
             Section {
-                DisclosureGroup("诊断", isExpanded: $diagnosticsExpanded) {
+                DisclosureGroup(L10n.text("诊断", "Diagnostics"), isExpanded: $diagnosticsExpanded) {
                     diagnostics
                 }
                 .accessibilityIdentifier("settings.diagnostics")
@@ -105,6 +107,14 @@ struct HotkeySettingsView: View {
         .onDisappear { accessibilityService.stopMonitoring() }
     }
 
+    private var pasteHelp: String {
+        L10n.text(
+            "Shift＋回车会粘贴到原应用，需要辅助功能权限。复制无需授权。",
+            "Shift-Return pastes into the previous app and requires Accessibility access. "
+                + "Copying doesn’t require permission."
+        )
+    }
+
     private var diagnostics: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(accessibilityService.appBundlePath)
@@ -113,22 +123,28 @@ struct HotkeySettingsView: View {
                 .lineLimit(2)
                 .truncationMode(.middle)
                 .help(accessibilityService.appBundlePath)
-                .accessibilityLabel("当前应用位置")
+                .accessibilityLabel(L10n.text("当前应用位置", "Current app location"))
                 .accessibilityValue(accessibilityService.appBundlePath)
             HStack {
-                Button(copiedDiagnostics ? "已复制" : "复制诊断信息") {
+                Button(copiedDiagnostics ? L10n.text("已复制", "Copied") : L10n.text("复制诊断信息", "Copy Diagnostics")) {
                     NSPasteboard.general.clearContents()
                     copiedDiagnostics = NSPasteboard.general.setString(diagnosticsString, forType: .string)
                     copyFailed = !copiedDiagnostics
                 }
                 Spacer()
-                Button("重新启动") { accessibilityService.relaunchApp() }
-                    .help("重新启动 PromptShelf，让系统重新识别授权状态。")
+                Button(L10n.text("重新启动", "Relaunch")) { accessibilityService.relaunchApp() }
+                    .help(L10n.text(
+                        "重新启动 PromptShelf，让系统重新识别授权状态。",
+                        "Relaunch PromptShelf so macOS can check its permissions again."
+                    ))
             }
             if copyFailed {
-                Label("无法写入剪贴板，请重试。", systemImage: "exclamationmark.circle")
-                    .foregroundStyle(.red)
-                    .font(.callout)
+                Label(
+                    L10n.text("无法写入剪贴板，请重试。", "Couldn’t copy to the clipboard. Try again."),
+                    systemImage: "exclamationmark.circle"
+                )
+                .foregroundStyle(.red)
+                .font(.callout)
             }
         }
         .task(id: copiedDiagnostics) {
@@ -150,7 +166,7 @@ struct HotkeySettingsView: View {
             signingText = "unknown"
         }
         return [
-            "PromptShelf Accessibility Diagnostics",
+            L10n.text("PromptShelf 辅助功能诊断", "PromptShelf Accessibility Diagnostics"),
             "bundleId=\(context.bundleIdentifier)",
             "appPath=\(context.appBundlePath)",
             "trusted=\(accessibilityService.hasPermission)",

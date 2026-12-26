@@ -5,8 +5,8 @@ struct FolderManagementView: View {
     @Environment(\.openWindow) private var openWindow
     @StateObject private var deletion: PromptViewModel
     @State private var folders: [Folder] = []
-    @State private var loadError: String?
-    @State private var moveError: String?
+    @State private var loadError: (any Error)?
+    @State private var moveError: (any Error)?
     @State private var observationGeneration = 0
     @State private var isMoving = false
     @State private var isLoading = true
@@ -31,24 +31,24 @@ struct FolderManagementView: View {
             Divider()
             if isLoading {
                 ProgressView()
-                    .accessibilityLabel("正在读取分类")
+                    .accessibilityLabel(L10n.text("正在读取分类", "Loading folders"))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let loadError {
                 VStack(spacing: 12) {
-                    Text("无法读取分类")
-                    Button("重试") {
+                    Text(L10n.text("无法读取分类", "Couldn’t Load Folders"))
+                    Button(L10n.text("重试", "Retry")) {
                         isLoading = true
                         observationGeneration += 1
                     }
-                    .help(loadError)
+                    .help(loadError.localizedDescription)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if folders.isEmpty {
-                ContentUnavailableView("暂无分类", systemImage: "folder")
+                ContentUnavailableView(L10n.text("暂无分类", "No Folders"), systemImage: "folder")
             } else if filteredEntries.isEmpty {
                 VStack(spacing: 12) {
-                    Text("没有匹配的分类").font(.headline)
-                    Button("清除搜索") { query = "" }
+                    Text(L10n.text("没有匹配的分类", "No Matching Folders")).font(.headline)
+                    Button(L10n.text("清除搜索", "Clear Search")) { query = "" }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -63,12 +63,12 @@ struct FolderManagementView: View {
                 .accessibilityIdentifier("folders.managementList")
             }
             if deletion.pendingFolderPreparation != nil, deletion.userFacingError == nil {
-                ProgressView("正在检查删除范围…")
+                ProgressView(L10n.text("正在检查删除范围…", "Checking which items will be affected…"))
                     .controlSize(.small)
                     .padding(8)
             }
             if let moveError {
-                Text(moveError)
+                Text(L10n.text("移动失败。", "Couldn’t move the folder.") + " " + moveError.localizedDescription)
                     .font(.callout)
                     .foregroundStyle(.red)
                     .padding(12)
@@ -94,9 +94,9 @@ struct FolderManagementView: View {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
-                TextField("搜索分类", text: $query)
+                TextField(L10n.text("搜索分类", "Search folders"), text: $query)
                     .textFieldStyle(.plain)
-                    .accessibilityLabel("搜索分类")
+                    .accessibilityLabel(L10n.text("搜索分类", "Search folders"))
                     .accessibilityIdentifier("folders.search")
                 if !query.isEmpty {
                     Button { query = "" } label: {
@@ -104,8 +104,8 @@ struct FolderManagementView: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
-                    .accessibilityLabel("清除搜索")
-                    .help("清除搜索")
+                    .accessibilityLabel(L10n.text("清除搜索", "Clear Search"))
+                    .help(L10n.text("清除搜索", "Clear Search"))
                 }
             }
             .padding(.horizontal, 10)
@@ -118,7 +118,7 @@ struct FolderManagementView: View {
             Button {
                 openWindow(value: FolderEditorRoute.new)
             } label: {
-                Label("新建分类", systemImage: "plus")
+                Label(L10n.text("新建分类", "New Folder"), systemImage: "plus")
             }
             .buttonStyle(.borderedProminent)
             .accessibilityIdentifier("folders.newFolder")
@@ -136,9 +136,9 @@ struct FolderManagementView: View {
                         .foregroundStyle(folderTint(folder))
                         .frame(width: 18)
                         .accessibilityHidden(true)
-                    Text(folder.name).lineLimit(1)
+                    Text(verbatim: folder.name).lineLimit(1)
                     if !searchText.isEmpty, let parent = folders.first(where: { $0.id == folder.parentId }) {
-                        Text(parent.name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        Text(verbatim: parent.name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
                 .padding(.leading, searchText.isEmpty ? CGFloat(min(depth, 8)) * 14 : 0)
@@ -146,8 +146,8 @@ struct FolderManagementView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("编辑分类：\(folder.name)")
-            .accessibilityLabel("编辑分类：\(folder.name)")
+            .help(L10n.text("编辑分类：\(folder.name)", "Edit folder “\(folder.name)”"))
+            .accessibilityLabel(L10n.text("编辑分类：\(folder.name)", "Edit folder “\(folder.name)”"))
             .accessibilityIdentifier("folders.row.\(folder.id)")
             Menu { actions(for: folder) } label: {
                 Image(systemName: "ellipsis").frame(width: 28, height: 28)
@@ -155,8 +155,8 @@ struct FolderManagementView: View {
             .menuIndicator(.hidden)
             .menuStyle(.borderlessButton)
             .fixedSize()
-            .accessibilityLabel("\(folder.name)的操作")
-            .help("子分类、编辑、排序和删除")
+            .accessibilityLabel(L10n.text("\(folder.name)的操作", "Actions for “\(folder.name)”"))
+            .help(L10n.text("子分类、编辑、排序和删除", "Create a subfolder, edit, reorder, or delete"))
             .disabled(isMoving || deletion.isConfirmingDeletion)
         }
         .padding(.horizontal, 8)
@@ -184,13 +184,15 @@ struct FolderManagementView: View {
     }
 
     @ViewBuilder private func actions(for folder: Folder) -> some View {
-        Button("新建子分类…") { openWindow(value: FolderEditorRoute.newInFolder(folderId: folder.id)) }
-        Button("编辑分类…") { openWindow(value: FolderEditorRoute.edit(folderId: folder.id)) }
+        Button(L10n.text("新建子分类…", "New Subfolder…")) {
+            openWindow(value: FolderEditorRoute.newInFolder(folderId: folder.id))
+        }
+        Button(L10n.text("编辑分类…", "Edit Folder…")) { openWindow(value: FolderEditorRoute.edit(folderId: folder.id)) }
         Divider()
-        Button("上移") { move(folder, by: -1) }.disabled(isMoving || !canMove(folder, by: -1))
-        Button("下移") { move(folder, by: 1) }.disabled(isMoving || !canMove(folder, by: 1))
+        Button(L10n.text("上移", "Move Up")) { move(folder, by: -1) }.disabled(isMoving || !canMove(folder, by: -1))
+        Button(L10n.text("下移", "Move Down")) { move(folder, by: 1) }.disabled(isMoving || !canMove(folder, by: 1))
         Divider()
-        Button("删除…", role: .destructive) {
+        Button(L10n.text("删除…", "Delete…"), role: .destructive) {
             Task { await deletion.prepareFolderDeletion(folder) }
         }
         .disabled(deletion.isConfirmingDeletion)
@@ -212,7 +214,7 @@ struct FolderManagementView: View {
             do {
                 try await folderRepo.moveAmongSiblings(id: folder.id, by: offset)
             } catch {
-                moveError = "移动失败：\(error.localizedDescription)"
+                moveError = error
             }
         }
     }
@@ -228,7 +230,7 @@ struct FolderManagementView: View {
             }
         } catch is CancellationError { } catch {
             isLoading = false
-            loadError = error.localizedDescription
+            loadError = error
         }
     }
 
@@ -246,29 +248,25 @@ struct FolderManagementView: View {
         switch item {
         case let .confirm(target):
             return Alert(
-                title: Text("删除分类？"),
-                message: Text(deleteMessage(target)),
-                primaryButton: .destructive(Text("删除")) { Task { await deletion.confirmDeletion(target) } },
-                secondaryButton: .cancel(Text("取消")) { deletion.cancelDeletion() }
+                title: Text(target.title),
+                message: Text(target.message),
+                primaryButton: .destructive(Text(L10n.text("删除", "Delete"))) {
+                    Task { await deletion.confirmDeletion(target) }
+                },
+                secondaryButton: .cancel(Text(L10n.text("取消", "Cancel"))) { deletion.cancelDeletion() }
             )
         case let .failure(error):
             let target = deletion.pendingDeletion
             let preparation = deletion.pendingFolderPreparation
             return Alert(
-                title: Text("分类操作未完成"),
+                title: Text(L10n.text("分类操作未完成", "Folder Action Failed")),
                 message: Text(error.message),
-                primaryButton: .default(Text("重试")) {
+                primaryButton: .default(Text(L10n.text("重试", "Retry"))) {
                     Task { await deletion.retryDeletion(approvedDeletion: target, preparation: preparation) }
                 },
-                secondaryButton: .cancel(Text("取消")) { deletion.cancelDeletion() }
+                secondaryButton: .cancel(Text(L10n.text("取消", "Cancel"))) { deletion.cancelDeletion() }
             )
         }
-    }
-
-    private func deleteMessage(_ target: PendingDeletion) -> String {
-        guard case let .folder(_, name, descendants, prompts) = target else { return target.message }
-        return "“\(name)”及其 \(descendants) 个子分类将被删除。"
-            + "\(prompts) 条提示词将移至未分类。此操作无法撤销。"
     }
 
     private enum FolderAlert: Identifiable {

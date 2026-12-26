@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts"
 import type { Folder } from "./library"
 
 type Reveal = (near: boolean) => void
@@ -43,7 +44,7 @@ export function notePaths(folders: Folder[]) {
   const paths = new Map<string, string>()
   return (id: string) => {
     const cached = paths.get(id)
-    if (cached !== undefined) return cached
+    if (cached !== undefined) return cached || t("未分类", "Unfiled")
     const labels: string[] = []
     const visited = new Set<string>()
     let folder = byID.get(id)
@@ -52,9 +53,9 @@ export function notePaths(folders: Folder[]) {
       labels.push(folder.name)
       folder = folder.parent ? byID.get(folder.parent) : undefined
     }
-    const value = labels.reverse().join(" / ") || "未分类"
+    const value = labels.reverse().join(" / ")
     paths.set(id, value)
-    return value
+    return value || t("未分类", "Unfiled")
   }
 }
 

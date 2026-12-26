@@ -1,3 +1,5 @@
+import { t } from "./i18n.ts"
+import { useLanguage } from "./use-language.ts"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { NotesView, ViewSwitcher, type LibraryMode, type NoteJump } from "./notes"
 import { PromptList } from "./prompt-list"
@@ -27,12 +29,12 @@ import { isNative, native } from "./native"
 import { References } from "./references"
 import { initialLibrary, folderPath, folderCounts, inFolder, searchPrompts, newID, reconcileLibrary, type Draft, type Folder, type Library, type Page, type Prompt, type Scope } from "./library"
 
-const rootViews = [
-  { id: "all", label: "全部提示词", icon: BookOpen },
-  { id: "pinned", label: "置顶", icon: Pin },
-  { id: "recent", label: "最近编辑", icon: Clock3 },
-  { id: "drafts", label: "草稿", icon: PencilLine },
-  { id: "unfiled", label: "未分类", icon: AlignLeft },
+const rootViews = () => [
+  { id: "all", label: t("全部提示词", "All Prompts"), icon: BookOpen },
+  { id: "pinned", label: t("置顶", "Pinned"), icon: Pin },
+  { id: "recent", label: t("最近编辑", "Recently Edited"), icon: Clock3 },
+  { id: "drafts", label: t("草稿", "Drafts"), icon: PencilLine },
+  { id: "unfiled", label: t("未分类", "Unfiled"), icon: AlignLeft },
 ] as const
 const libraryKey = "promptshelf-workspace-prototype:v1"
 const layoutKey = "promptshelf-library-mode:v1"
@@ -48,9 +50,9 @@ function fromStorage<T>(key: string, fallback: T): T {
   } catch { return fallback }
 }
 
-function readLibrary(): Library {
-  const raw = fromStorage(libraryKey, initialLibrary)
-  return Array.isArray(raw?.prompts) && Array.isArray(raw?.folders) ? raw : initialLibrary
+function readLibrary(fallback = initialLibrary()): Library {
+  const raw = fromStorage(libraryKey, fallback)
+  return Array.isArray(raw?.prompts) && Array.isArray(raw?.folders) ? raw : fallback
 }
 
 const recipeOrder = new Intl.Collator("en", { numeric: true, sensitivity: "base" })
@@ -65,6 +67,7 @@ function recentlyEdited(a: Prompt, b: Prompt) {
 }
 
 export function Workspace() {
+  const locale = useLanguage()
   const [library, setLibrary] = useState<Library>(() => isNative ? { folders: [], prompts: [] } : readLibrary())
   const [ready, setReady] = useState(!isNative)
   const [working, setWorking] = useState(false)
@@ -82,7 +85,7 @@ export function Workspace() {
       if (isNative) return native<Prompt>("savePrompt", {
         prompt: edited, original: original.title ? original : null, revision,
       })
-      const current = readLibrary()
+      const current = readLibrary(library)
       const existing = current.prompts.find((item) => item.id === edited.id)
       const saved = { ...edited, pinned: existing?.pinned ?? false, title: edited.title.trim(), updated: new Date().toISOString() }
       const prompts = [saved, ...current.prompts.filter((item) => item.id !== edited.id)]
@@ -128,7 +131,7 @@ export function Workspace() {
     if (target) setSelectedID(target)
     setJump(next === "notes" && target ? { id: target, focusTitle: false } : null)
     try { localStorage.setItem(layoutKey, JSON.stringify(next)) } catch {
-      setFeedback("本次视图偏好仅在当前窗口有效。")
+      setFeedback(() => t("本次视图偏好仅在当前窗口有效。", "This view setting only applies to this window."))
     }
   }
   const [scope, setScope] = useState<Scope>("all")
@@ -141,7 +144,10 @@ export function Workspace() {
   const [commandOpen, setCommandOpen] = useState(false)
   const [undoMoves, setUndoMoves] = useState<Move[]>([])
   const [dialog, setDialog] = useState<Dialog | null>(null)
-  const [feedback, setFeedback] = useState("")
+  const [feedback, showFeedback] = useState<{ message: () => string; undo: boolean }>()
+  function setFeedback(message: () => string, undo = false) {
+    showFeedback({ message, undo })
+  }
   const [query, setQuery] = useState("")
   const [sort, setSort] = useState(() => fromStorage("promptshelf-order:v1", "default"))
   const [editedMatch, setEditedMatch] = useState("")
@@ -151,8 +157,8 @@ export function Workspace() {
   const draftCount = Object.keys(drafts).filter((id) => !["pending", "saving"].includes(checkpoint[id])).length
   const unsafeDrafts = Object.values(checkpoint).some((value) => value !== "saved")
   const currentFolder = scope.startsWith("folder:") ? scope.slice(7) : ""
-  const scopeTitle = rootViews.find((item) => item.id === scope)?.label
-    ?? library.folders.find((folder) => folder.id === currentFolder)?.name ?? "分类"
+  const scopeTitle = rootViews().find((item) => item.id === scope)?.label
+    ?? library.folders.find((folder) => folder.id === currentFolder)?.name ?? t("分类", "Folder")
 
   async function refreshLibrary() {
     if (!isNative) return
@@ -195,7 +201,7 @@ export function Workspace() {
       setQuery("")
       setScope("all")
       selectPrompt(id)
-    } else setFeedback("该提示词已移除")
+    } else setFeedback(() => t("该提示词已移除", "This prompt was removed"))
   }
 
   useEffect(() => {
@@ -218,7 +224,7 @@ export function Workspace() {
         setCheckpoint(Object.fromEntries(pending.map(({ original }) => [original.id, "saved"])))
         setLibrary({ ...library, prompts: [...recovered, ...library.prompts] })
         setSelectedID(pending[0]?.original.id || library.prompts[0]?.id || "")
-        if (pending.length) setFeedback(`已恢复 ${pending.length} 条草稿`)
+        if (pending.length) setFeedback(() => t(`已恢复 ${pending.length} 条草稿`, `Recovered ${pending.length} ${pending.length === 1 ? "draft" : "drafts"}`))
         setReady(true)
         recovering.current = false
         await followSelection(library)
@@ -272,7 +278,7 @@ export function Workspace() {
 
   useEffect(() => {
     if (!feedback) return
-    const timeout = setTimeout(() => setFeedback(""), feedback.startsWith("已移动") ? 8000 : 1900)
+    const timeout = setTimeout(() => showFeedback(undefined), feedback.undo ? 8000 : 1900)
     return () => clearTimeout(timeout)
   }, [feedback])
 
@@ -315,7 +321,7 @@ export function Workspace() {
   // Do not move a card to the top while its author is typing. Re-sort on
   // navigation or an explicit sort, and always honour changes to pinning.
   const [sortPass, setSortPass] = useState(0)
-  const listKey = JSON.stringify([page, mode, scope, query, sort, sortPass])
+  const listKey = JSON.stringify([page, mode, scope, query, sort, sortPass, sort === "title" ? locale : ""])
   const order = useRef({ key: "", ranks: new Map<string, number>(), pins: new Set<string>() })
   const draftFilter = query.trim() || currentFolder || scope === "unfiled" || scope === "drafts" ? drafts : null
   const held = draftFilter ? editedMatch : ""
@@ -341,11 +347,11 @@ export function Workspace() {
     }
     if (query.trim()) return ranked
     return ranked.sort((a, b) => {
-      if (sort === "title") return a.title.localeCompare(b.title, "zh-CN")
+      if (sort === "title") return a.title.localeCompare(b.title, locale)
       if (sort === "recent" || scope === "recent") return recentlyEdited(a, b)
       return Number(b.pinned) - Number(a.pinned) || (a.pinned && b.pinned ? 0 : recentlyEdited(a, b))
     })
-  }, [library, query, scope, currentFolder, sort, draftFilter, held, mode, listKey, page])
+  }, [library, query, scope, currentFolder, sort, draftFilter, held, mode, listKey, page, locale])
 
   useLayoutEffect(() => {
     order.current = {
@@ -425,18 +431,18 @@ export function Workspace() {
       setLibrary(next)
       return true
     } catch {
-      setFeedback("浏览器存储不可用，无法保存本次更改。")
+      setFeedback(() => t("浏览器存储不可用，无法保存本次更改。", "Browser storage is unavailable. Your changes couldn’t be saved."))
       return false
     }
   }
 
   function changePreferences(next: Preferences) {
     if (isNative && preferences.theme !== next.theme) {
-      void native("appearance", { text: next.theme }).catch((error) => setFeedback(String(error)))
+      void native("appearance", { text: next.theme }).catch((error) => setFeedback(() => String(error)))
     }
     setPreferences(next)
     try { localStorage.setItem(preferenceKey, JSON.stringify(next)) }
-    catch { setFeedback("浏览器存储不可用，设置仅在当前页面生效。") }
+    catch { setFeedback(() => t("浏览器存储不可用，设置仅在当前页面生效。", "Browser storage is unavailable. These settings only apply to this page.")) }
   }
 
   function openPage(next: Page) {
@@ -507,7 +513,7 @@ export function Workspace() {
     const draft = drafts[prompt.id]
     if (!draft) return
     if (!draft.title.trim() || !draft.body.trim()) {
-      setFeedback("填写名称和正文后再保存。")
+      setFeedback(() => t("填写名称和正文后再保存。", "Enter a name and text before saving."))
       return
     }
     setEditedMatch(prompt.id)
@@ -537,7 +543,7 @@ export function Workspace() {
     void withWrite(async () => {
       if (isNative) await native("togglePin", { id: item.id, revision: queue.currentRevision })
       else if (!persist({ ...library, prompts: library.prompts.map((p) => p.id === item.id ? { ...p, pinned: !p.pinned } : p) })) return
-      setFeedback(item.pinned ? "已取消置顶" : "已置顶")
+      setFeedback(() => item.pinned ? t("已取消置顶", "Unpinned") : t("已置顶", "Pinned"))
     })
   }
 
@@ -548,7 +554,7 @@ export function Workspace() {
       clearDraft(item.id)
       if (!item.title) setLibrary((previous) => ({ ...previous, prompts: previous.prompts.filter((p) => p.id !== item.id) }))
       setDialog(null)
-      setFeedback("已丢弃草稿")
+      setFeedback(() => t("已丢弃草稿", "Draft discarded"))
     })
   }
 
@@ -564,7 +570,7 @@ export function Workspace() {
       clearDraft(item.id)
       if (selectedID === item.id) setSelectedID(next.prompts[0]?.id ?? "")
       setDialog(null)
-      setFeedback("已删除提示词")
+      setFeedback(() => t("已删除提示词", "Prompt deleted"))
     })
   }
 
@@ -573,13 +579,13 @@ export function Workspace() {
     void withWrite(async () => {
       const edits = new Map(moves.map(edit => [edit.id, edit]))
       for (const change of moves) {
-        if (drafts[change.id]) throw Error("有未保存的草稿。请先完成编辑。")
+        if (drafts[change.id]) throw Error(t("有未保存的草稿。请先完成编辑。", "Finish editing unsaved drafts before moving prompts."))
       }
       if (isNative) {
         await native("movePrompts", { moves, revision: queue.currentRevision })
       } else if (moves.some(change => library.prompts.find(p => p.id === change.id)?.folder !== change.from
         || (change.to && !library.folders.some(f => f.id === change.to)))) {
-        throw Error("分类已变化，请重新选择。")
+        throw Error(t("分类已变化，请重新选择。", "Folders have changed. Select the prompts again."))
       }
       const move = (prev: Library) => ({ ...prev, prompts: prev.prompts.map(item => {
         const edit = edits.get(item.id)
@@ -589,7 +595,8 @@ export function Workspace() {
       else if (!persist(move(library))) return
       setEditedMatch("")
       setDialog(null)
-      setFeedback(undo ? "已撤销归类" : `已移动 ${moves.length} 条提示词`)
+      setFeedback(() => undo ? t("已撤销归类", "Move undone")
+        : t(`已移动 ${moves.length} 条提示词`, `Moved ${moves.length} ${moves.length === 1 ? "prompt" : "prompts"}`), !undo)
       setUndoMoves(undo ? [] : moves.map(({id, from, to}) => ({id, from:to, to:from})))
     })
   }
@@ -599,14 +606,14 @@ export function Workspace() {
     try {
       if (isNative) await native("copy", { text: body, id })
       else await navigator.clipboard.writeText(body)
-      if (!quiet) setFeedback("已复制正文")
+      if (!quiet) setFeedback(() => t("已复制正文", "Text copied"))
       return true
-    } catch { setFailure("无法访问剪贴板，请选中文字后手动复制。"); return false }
+    } catch { setFailure(t("无法访问剪贴板，请选中文字后手动复制。", "Can’t access the clipboard. Select the text and copy it manually.")); return false }
   }
 
   function downloadJSON() {
     if (isNative) {
-      void native<boolean>("export").then((saved) => { if (saved) setFeedback("已导出提示词和分类") })
+      void native<boolean>("export").then((saved) => { if (saved) setFeedback(() => t("已导出提示词和分类", "Prompts and folders exported")) })
         .catch((error) => setFailure(String(error)))
       return
     }
@@ -621,7 +628,7 @@ export function Workspace() {
     link.download = "promptshelf-workspace.json"
     link.click()
     setTimeout(() => URL.revokeObjectURL(url), 0)
-    setFeedback("已导出已保存的提示词")
+    setFeedback(() => t("已导出已保存的提示词", "Saved prompts exported"))
   }
 
   const fullSidebar = !isFocused && !compact && sidebarOpen
@@ -635,20 +642,20 @@ export function Workspace() {
     <div className="toolbar-filter">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-sm" aria-label="排序" title={query.trim() ? "搜索结果按相关性排列" : "排序"}
+            <Button variant="ghost" size="icon-sm" aria-label={t("排序", "Sort")} title={query.trim() ? t("搜索结果按相关性排列", "Search results are sorted by relevance") : t("排序", "Sort")}
               disabled={!!query.trim()}><ArrowUpDown /></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuGroup>
-              <DropdownMenuItem onSelect={() => sortList("default")}>置顶优先 {sort === "default" && <Check />}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => sortList("recent")}>最近编辑 {sort === "recent" && <Check />}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => sortList("title")}>按名称 {sort === "title" && <Check />}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => sortList("default")}>{t("置顶优先", "Pinned First")} {sort === "default" && <Check />}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => sortList("recent")}>{t("最近编辑", "Recently Edited")} {sort === "recent" && <Check />}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => sortList("title")}>{t("按名称", "By Name")} {sort === "title" && <Check />}</DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       <div className="list-search">
         <Search aria-hidden />
-        <Input ref={searchField} aria-label="筛选当前列表" placeholder={currentFolder ? "筛选此分类" : "筛选提示词"} value={query} title="筛选当前列表 ⌘F"
+        <Input ref={searchField} aria-label={t("筛选当前列表", "Filter this list")} placeholder={currentFolder ? t("筛选此分类", "Filter folder") : t("筛选提示词", "Filter prompts")} value={query} title={t("筛选当前列表 ⌘F", "Filter This List ⌘F")}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
             if (event.key === "Escape") { setEditedMatch(""); setQuery("") }
@@ -665,12 +672,12 @@ export function Workspace() {
           }}
           onChange={(e) => { setEditedMatch(""); setQuery(e.target.value); setSelectedID("") }} />
         {!query && <kbd aria-hidden>⌘ F</kbd>}
-        {query && <Button size="icon-xs" variant="ghost" aria-label="清除筛选" onClick={() => setQuery("")}><X /></Button>}
+        {query && <Button size="icon-xs" variant="ghost" aria-label={t("清除筛选", "Clear Filter")} onClick={() => setQuery("")}><X /></Button>}
       </div>
     </div>
   )
 
-  const list = <section className="list-pane" aria-label="提示词列表">
+  const list = <section className="list-pane" aria-label={t("提示词列表", "Prompt list")}>
     <PromptList items={results} folders={library.folders} drafts={drafts} selection={selection}
       select={selectPrompt} scope={scope} query={query} clear={() => setQuery("")} busy={working} copy={copyPrompt} />
   </section>
@@ -687,13 +694,13 @@ export function Workspace() {
       onFocus={() => setFocused(!isFocused)} onSave={() => savePrompt(prompt)} onCopy={(body) => copyPrompt(body, prompt.title ? prompt.id : undefined, body === draft.body)}
       onPin={() => togglePin(prompt)} onDelete={() => setDialog({ kind: prompt.title ? "delete" : "discard", prompt })}
       onRevert={() => setDialog({ kind: "discard", prompt })}
-      onDuplicate={() => preparePrompt(draft.title + " 副本", draft.body, draft)} />
+      onDuplicate={() => preparePrompt(draft.title + t(" 副本", " copy"), draft.body, draft)} />
   ) : <Empty className="h-full">
     <EmptyHeader><EmptyMedia variant="icon"><FileText /></EmptyMedia>
-      <EmptyTitle>{query ? "未找到匹配结果" : scope === "pinned" ? "暂无置顶提示词" : scope === "drafts" ? "暂无草稿" : "这里还没有提示词"}</EmptyTitle>
+      <EmptyTitle>{query ? t("未找到匹配结果", "No matches found") : scope === "pinned" ? t("暂无置顶提示词", "No pinned prompts") : scope === "drafts" ? t("暂无草稿", "No drafts yet") : t("这里还没有提示词", "No prompts here yet")}</EmptyTitle>
     </EmptyHeader>
-    {query ? <Button variant="outline" onClick={() => openScope("all")}>查看全部提示词</Button>
-      : <Button onClick={createPrompt}><Plus />新建提示词</Button>}
+    {query ? <Button variant="outline" onClick={() => openScope("all")}>{t("查看全部提示词", "Show All Prompts")}</Button>
+      : <Button onClick={createPrompt}><Plus />{t("新建提示词", "New Prompt")}</Button>}
   </Empty>
 
   const notes = <NotesView currentFolder={currentFolder} items={results} folders={library.folders} drafts={drafts} selection={selection}
@@ -703,13 +710,13 @@ export function Workspace() {
     edit={updateDraft} save={savePrompt} copy={(body,id) => copyPrompt(body,id,true)} pin={togglePin}
     open={(item) => chooseView("split", item.id)} />
 
-  const firstUse = <section className="welcome" aria-label="开始使用">
+  const firstUse = <section className="welcome" aria-label={t("开始使用", "Get started")}>
     <div className="welcome-inner">
       <div className="welcome-icon"><Layers2 /></div>
-      <h1>创建第一条提示词</h1>
+      <h1>{t("创建第一条提示词", "Create your first prompt")}</h1>
       <div className="welcome-actions">
-        <Button onClick={createPrompt}><Plus />新建提示词</Button>
-        <Button variant="outline" onClick={() => setDialog({ kind: "import" })}><FileInput />导入</Button>
+        <Button onClick={createPrompt}><Plus />{t("新建提示词", "New Prompt")}</Button>
+        <Button variant="outline" onClick={() => setDialog({ kind: "import" })}><FileInput />{t("导入", "Import")}</Button>
       </div>
       <StarterList start={startTemplate} />
     </div>
@@ -722,15 +729,15 @@ export function Workspace() {
           <div className="brand">
             <span className="brand-mark"><Layers2 aria-hidden /></span>
             <span>PromptShelf</span>
-            <Button size="icon-sm" variant="ghost" title="收起侧栏" aria-label="收起侧栏" onClick={toggleSidebar}><PanelLeftClose /></Button>
+            <Button size="icon-sm" variant="ghost" title={t("收起侧栏", "Hide Sidebar")} aria-label={t("收起侧栏", "Hide Sidebar")} onClick={toggleSidebar}><PanelLeftClose /></Button>
           </div>
           {navigation}
         </aside>}
         <div className="workspace-body">
         {(page === "library" || !fullSidebar) && <header className="topbar">
-          {!fullSidebar && !isFocused && <Button size="icon-sm" variant="ghost" title="展开侧栏"
-            aria-label={compact ? "打开导航" : "展开侧栏"} onClick={() => compact ? setShowNav(true) : toggleSidebar()}><PanelLeft /></Button>}
-          {!fullSidebar && <Button variant="ghost" size="icon-sm" onClick={showFinder} aria-label="搜索提示词和操作" title="快速查找 ⌘K">
+          {!fullSidebar && !isFocused && <Button size="icon-sm" variant="ghost" title={t("展开侧栏", "Show Sidebar")}
+            aria-label={compact ? t("打开导航", "Open Navigation") : t("展开侧栏", "Show Sidebar")} onClick={() => compact ? setShowNav(true) : toggleSidebar()}><PanelLeft /></Button>}
+          {!fullSidebar && <Button variant="ghost" size="icon-sm" onClick={showFinder} aria-label={t("搜索提示词和操作", "Find prompts and actions")} title={t("快速查找 ⌘K", "Quick Find ⌘K")}>
             <Search />
           </Button>}
           {page === "library" && !isFocused && <>
@@ -740,37 +747,37 @@ export function Workspace() {
             </div>
             {!blank && listControls}
           </>}
-          {isFocused && <span className="focus-title">{draft?.title || "未命名提示词"}</span>}
+          {isFocused && <span className="focus-title">{draft?.title || t("未命名提示词", "Untitled Prompt")}</span>}
           <div className="top-actions">
             {page === "library" && !isFocused &&
               <ViewSwitcher mode={mode} change={(next) => chooseView(next, selection)} />}
-            {isFocused ? <Button variant="outline" onClick={() => setFocused(false)}>退出专注 <kbd>Esc</kbd></Button>
+            {isFocused ? <Button variant="outline" onClick={() => setFocused(false)}>{t("退出专注", "Exit Focus")} <kbd>Esc</kbd></Button>
             : page === "library" && !blank && <>
-              <Button size="icon-sm" variant="ghost" aria-label="批量归类" title="批量归类"
+              <Button size="icon-sm" variant="ghost" aria-label={t("批量归类", "Move Prompts")} title={t("批量归类", "Move Prompts")}
                 disabled={!results.length || working} onClick={() => setDialog({kind: "organize"})}><FolderTree /></Button>
-              <Button variant="ghost" disabled={!ready || working} aria-label="导入提示词" title="导入提示词"
+              <Button className="import-action" variant="ghost" disabled={!ready || working} aria-label={t("导入提示词", "Import Prompts")} title={t("导入提示词", "Import Prompts")}
                 onClick={() => setDialog({ kind: "import" })}>
-                <ArrowUpFromLine /><span className="wide-label">导入</span><span className="sr-only compact-label">导入提示词</span>
+                <ArrowUpFromLine /><span className="wide-label">{t("导入", "Import")}</span>
               </Button>
               <div className="new-actions">
-                <Button disabled={!ready || working} onClick={createPrompt} title="新建提示词 ⌘N"><Plus /><span>新建<span className="wide-label">提示词</span></span></Button>
-                <Button aria-label="从模板新建" disabled={!ready || working} onClick={() => setDialog({ kind: "templates" })} title="从模板新建"><ChevronDown /></Button>
+                <Button disabled={!ready || working} onClick={createPrompt} aria-label={t("新建提示词", "New Prompt")} title={t("新建提示词 ⌘N", "New Prompt ⌘N")}><Plus /><span>{t("新建", "New")}<span className="wide-label">{t("提示词", " Prompt")}</span></span></Button>
+                <Button aria-label={t("从模板新建", "New from Template")} disabled={!ready || working} onClick={() => setDialog({ kind: "templates" })} title={t("从模板新建", "New from Template")}><ChevronDown /></Button>
               </div>
             </>}
-            {page !== "library" && <Button variant="outline" onClick={() => { openPage("library"); setShowEditor(true) }}><ArrowLeft />返回编辑</Button>}
+            {page !== "library" && <Button variant="outline" onClick={() => { openPage("library"); setShowEditor(true) }}><ArrowLeft />{t("返回编辑", "Back to Editor")}</Button>}
           </div>
         </header>}
         <main id="workspace-main" className="work-area">
           {page === "library" && (
-            !ready ? <Empty><EmptyHeader><EmptyTitle>{loadError || "正在打开提示词库…"}</EmptyTitle></EmptyHeader>
-              {loadError && <Button onClick={() => location.reload()}>重新加载</Button>}</Empty>
+            !ready ? <Empty><EmptyHeader><EmptyTitle>{loadError || t("正在打开提示词库…", "Opening prompt library…")}</EmptyTitle></EmptyHeader>
+              {loadError && <Button onClick={() => location.reload()}>{t("重新加载", "Reload")}</Button>}</Empty>
             : blank ? firstUse
             : mode === "notes" ? notes
             : isFocused ? <div className="focus-area">{editor}</div>
               : compact ? <div className="compact-pane">{showEditor && prompt ? editor : list}</div>
               : <ResizablePanelGroup orientation="horizontal" className="desktop-panes">
                 <ResizablePanel id="prompt-list" defaultSize="288px" minSize="232px" maxSize="400px" className="panel-list">{list}</ResizablePanel>
-                <ResizableHandle className="work-divider" aria-label="调整列表和编辑区宽度" />
+                <ResizableHandle className="work-divider" aria-label={t("调整列表和编辑区宽度", "Resize list and editor")} />
                 <ResizablePanel id="prompt-editor" minSize="440px" className="panel-editor">{editor}</ResizablePanel>
               </ResizablePanelGroup>
           )}
@@ -784,18 +791,18 @@ export function Workspace() {
             importData={() => setDialog({ kind: "import" })} exportData={downloadJSON} />}
         </main>
         </div>
-        {feedback && !dialog && !failure && <div className="workspace-toast" role="status">{feedback}
-          {undoMoves.length > 0 && feedback.startsWith("已移动") && <button disabled={working} onClick={() => movePrompts(undoMoves, true)}>撤销</button>}
+        {feedback && !dialog && !failure && <div className="workspace-toast" role="status">{feedback.message()}
+          {undoMoves.length > 0 && feedback.undo && <button disabled={working} onClick={() => movePrompts(undoMoves, true)}>{t("撤销", "Undo")}</button>}
         </div>}
         {(failure || (ready && loadError)) && !dialog && <div role="alert" className="workspace-error">
           <span>{failure || loadError}</span>
-          {loadError && <Button size="sm" variant="outline" onClick={() => void refreshLibrary()}>重试</Button>}
-          <Button size="icon-sm" aria-label="关闭错误" variant="ghost" onClick={() => { setFailure(""); setLoadError("") }}><X /></Button>
+          {loadError && <Button size="sm" variant="outline" onClick={() => void refreshLibrary()}>{t("重试", "Retry")}</Button>}
+          <Button size="icon-sm" aria-label={t("关闭错误", "Dismiss error")} variant="ghost" onClick={() => { setFailure(""); setLoadError("") }}><X /></Button>
         </div>}
       </div>
-      {dialog?.kind === "templates" && <NativeDialog title="从模板新建" close={() => setDialog(null)}>
+      {dialog?.kind === "templates" && <NativeDialog title={t("从模板新建", "New from Template")} close={() => setDialog(null)}>
         <div className="dialog-body"><StarterList start={startTemplate} />
-          <div className="dialog-actions"><Button variant="outline" onClick={() => setDialog(null)}>取消</Button></div>
+          <div className="dialog-actions"><Button variant="outline" onClick={() => setDialog(null)}>{t("取消", "Cancel")}</Button></div>
         </div>
       </NativeDialog>}
       <Sheet open={showNav} onOpenChange={setShowNav}>
@@ -803,7 +810,7 @@ export function Workspace() {
           <SheetTitle className="px-4 pt-4">PromptShelf</SheetTitle>{navigation}
         </SheetContent>
       </Sheet>
-      {commandOpen && <NativeDialog title="快速查找" close={() => setCommandOpen(false)} className="search-dialog">
+      {commandOpen && <NativeDialog title={t("快速查找", "Quick Find")} close={() => setCommandOpen(false)} className="search-dialog">
         <QuickFind library={library} drafts={drafts} referenceEditing={referenceEditing}
           onPrompt={id => {
             if (!results.some(x => x.id === id)) { setScope("all"); setQuery("") }
@@ -823,11 +830,11 @@ export function Workspace() {
             else openPage(key as Page)
           }} />
       </NativeDialog>}
-      {dialog?.kind === "organize" && <NativeDialog className="organize-dialog" title="批量归类" close={() => { if (!working) setDialog(null) }}>
+      {dialog?.kind === "organize" && <NativeDialog className="organize-dialog" title={t("批量归类", "Move Prompts")} close={() => { if (!working) setDialog(null) }}>
         <Organize items={results} folders={library.folders} drafts={drafts} busy={working} error={dialogError}
           close={() => setDialog(null)} move={moves => movePrompts(moves)} />
       </NativeDialog>}
-      {dialog?.kind === "import" && <NativeDialog title="导入提示词" className="import-dialog" close={() => { if (!working) setDialog(null) }}>
+      {dialog?.kind === "import" && <NativeDialog title={t("导入提示词", "Import Prompts")} className="import-dialog" close={() => { if (!working) setDialog(null) }}>
         <ImportSheet busy={working} writeError={dialogError} library={library} currentFolder={currentFolder}
           close={() => setDialog(null)} confirm={(items, folder, archive) => {
           if (archive) {
@@ -835,7 +842,8 @@ export function Workspace() {
               const count = await native<{prompts:number; folders:number}>("importArchive", {
                 text: archive, revision: queue.currentRevision,
               })
-              setFeedback(`已导入 ${count.prompts} 条提示词、${count.folders} 个分类`)
+              setFeedback(() => t(`已导入 ${count.prompts} 条提示词、${count.folders} 个分类`,
+                `Imported ${count.prompts} ${count.prompts === 1 ? "prompt" : "prompts"} and ${count.folders} ${count.folders === 1 ? "folder" : "folders"}`))
               setDialog(null)
               openScope("all")
             })
@@ -848,7 +856,7 @@ export function Workspace() {
             const next = { ...library, prompts: [...saved, ...library.prompts] }
             if (isNative) setLibrary(next)
             else if (!persist(next)) return
-            setFeedback(`已导入 ${saved.length} 条提示词`)
+            setFeedback(() => t(`已导入 ${saved.length} 条提示词`, `Imported ${saved.length} ${saved.length === 1 ? "prompt" : "prompts"}`))
             setDialog(null)
             setScope(folder ? `folder:${folder}` : "all")
             setQuery("")
@@ -866,28 +874,29 @@ export function Workspace() {
               ? library.folders.map((item) => item.id === saved.id ? saved : item) : [...library.folders, saved]
             if (isNative) setLibrary({ ...library, folders })
             else if (!persist({ ...library, folders })) return
-            setFeedback("已保存分类")
+            setFeedback(() => t("已保存分类", "Folder saved"))
             setDialog(null)
           })
         }} />}
-      {dialog?.kind === "discard" && <NativeDialog title="丢弃草稿？" close={() => { if (!working) setDialog(null) }}>
-        <div className="dialog-body"><h2>丢弃草稿？</h2>
-          <p>{dialog.prompt.title ? "将恢复上次保存的内容，本次改动无法找回。" : "这条草稿及其正文将永久删除，无法撤销。"}</p>
+      {dialog?.kind === "discard" && <NativeDialog title={t("丢弃草稿？", "Discard draft?")} close={() => { if (!working) setDialog(null) }}>
+        <div className="dialog-body"><h2>{t("丢弃草稿？", "Discard draft?")}</h2>
+          <p>{dialog.prompt.title ? t("将恢复上次保存的内容，本次改动无法找回。", "This restores the last saved version. Your changes will be lost.") : t("这条草稿及其正文将永久删除，无法撤销。", "This permanently deletes the draft and its text. You can’t undo this.")}</p>
           {dialogError && <p role="alert" className="form-error">{dialogError}</p>}
           <div className="dialog-actions">
-            <Button autoFocus variant="outline" onClick={() => setDialog(null)} disabled={working}>继续编辑</Button>
-            <Button variant="destructive" onClick={() => discardPrompt(dialog.prompt)} disabled={working}>丢弃草稿</Button>
+            <Button autoFocus variant="outline" onClick={() => setDialog(null)} disabled={working}>{t("继续编辑", "Keep Editing")}</Button>
+            <Button variant="destructive" onClick={() => discardPrompt(dialog.prompt)} disabled={working}>{t("丢弃草稿", "Discard Draft")}</Button>
           </div>
         </div>
       </NativeDialog>}
-      {dialog?.kind === "delete" && <NativeDialog title="删除提示词？" close={() => { if (!working) setDialog(null) }}>
+      {dialog?.kind === "delete" && <NativeDialog title={t("删除提示词？", "Delete prompt?")} close={() => { if (!working) setDialog(null) }}>
         <div className="dialog-body">
-          <h2 id="native-dialog-title">删除提示词？</h2>
-          <p>“{dialog.prompt.title || "未命名提示词"}”及其草稿将永久删除，无法撤销。</p>
+          <h2 id="native-dialog-title">{t("删除提示词？", "Delete prompt?")}</h2>
+          <p>{t(`“${dialog.prompt.title || "未命名提示词"}”及其草稿将永久删除，无法撤销。`,
+            `This permanently deletes “${dialog.prompt.title || "Untitled Prompt"}” and its draft. You can’t undo this.`)}</p>
           {dialogError && <p role="alert" className="form-error">{dialogError}</p>}
           <div className="dialog-actions">
-            <Button variant="outline" autoFocus disabled={working} onClick={() => setDialog(null)}>取消</Button>
-            <Button variant="destructive" disabled={working} onClick={() => deletePrompt(dialog.prompt)}>删除</Button>
+            <Button variant="outline" autoFocus disabled={working} onClick={() => setDialog(null)}>{t("取消", "Cancel")}</Button>
+            <Button variant="destructive" disabled={working} onClick={() => deletePrompt(dialog.prompt)}>{t("删除", "Delete")}</Button>
           </div>
         </div>
       </NativeDialog>}
@@ -908,7 +917,7 @@ function Navigation({ library, page, scope, openScope, openPage, onCreate, onFin
       const key: Scope = `folder:${folder.id}`
       return <div key={folder.id}>
         <div className="folder-nav-row" style={{ paddingInlineStart: Math.min(depth, 6) * 12 }}>
-          {children ? <Button variant="ghost" size="icon-xs" aria-label={`${open ? "折叠" : "展开"}${folder.name}`}
+          {children ? <Button variant="ghost" size="icon-xs" aria-label={open ? t(`折叠${folder.name}`, `Collapse ${folder.name}`) : t(`展开${folder.name}`, `Expand ${folder.name}`)}
             aria-expanded={open} onClick={() => setCollapsed((previous) => {
               const next = new Set(previous)
               if (open) next.add(folder.id); else next.delete(folder.id)
@@ -924,37 +933,37 @@ function Navigation({ library, page, scope, openScope, openPage, onCreate, onFin
       </div>
     })
   }
-  return <nav className="nav-content" aria-label="工作台导航">
+  return <nav className="nav-content" aria-label={t("工作台导航", "Workbench navigation")}>
     <div className="nav-scroll">
-      <Button variant="ghost" className="global-search" onClick={onFind} aria-label="搜索提示词和操作">
-        <Search /><span>快速查找</span><kbd>⌘ K</kbd>
+      <Button variant="ghost" className="global-search" onClick={onFind} aria-label={t("搜索提示词和操作", "Find prompts and actions")}>
+        <Search /><span>{t("快速查找", "Quick Find")}</span><kbd>⌘ K</kbd>
       </Button>
-      {rootViews.map(({ id, label, icon: Icon }) => <Button key={id} variant="ghost" className="nav-button"
+      {rootViews().map(({ id, label, icon: Icon }) => <Button key={id} variant="ghost" className="nav-button"
         aria-current={page === "library" && scope === id ? "page" : undefined} onClick={() => openScope(id)}>
         <Icon data-icon="inline-start" />{label}
         {id === "drafts" && count > 0 && <span className="nav-count">{count}</span>}
       </Button>)}
       {isNative && <Button variant="ghost" className="nav-button" aria-current={page === "references" ? "page" : undefined}
-        onClick={() => openPage("references")}><Archive data-icon="inline-start" />资料库</Button>}
+        onClick={() => openPage("references")}><Archive data-icon="inline-start" />{t("资料库", "References")}</Button>}
       <Separator className="nav-rule" />
       <div className="folder-label">
-        <span>分类</span><Button variant="ghost" size="icon-xs" aria-label="新建分类" title="新建分类" onClick={() => onCreate()}><FolderPlus /></Button>
+        <span>{t("分类", "Folders")}</span><Button variant="ghost" size="icon-xs" aria-label={t("新建分类", "New Folder")} title={t("新建分类", "New Folder")} onClick={() => onCreate()}><FolderPlus /></Button>
       </div>
       {folderRows()}
     </div>
     <div className="nav-bottom">
       <Button variant="ghost" className="nav-button" aria-current={page === "folders" ? "page" : undefined}
-        onClick={() => openPage("folders")}><FolderClosed data-icon="inline-start" />管理分类</Button>
+        onClick={() => openPage("folders")}><FolderClosed data-icon="inline-start" />{t("管理分类", "Manage Folders")}</Button>
       <Button variant="ghost" className="nav-button" aria-current={page === "settings" ? "page" : undefined}
-        onClick={() => openPage("settings")}><Settings2 data-icon="inline-start" />设置</Button>
+        onClick={() => openPage("settings")}><Settings2 data-icon="inline-start" />{t("设置", "Settings")}</Button>
     </div>
   </nav>
 }
 
 function StarterList({ start }: { start: (name: string, body: string) => void }) {
   return <div className="starter-list">
-    <h2>从模板开始</h2>
-    {starters.map(({ name, icon: Icon, body }) => <button key={name} onClick={() => start(name, body)}>
+    <h2>{t("从模板开始", "Start from a Template")}</h2>
+    {starters().map(({ id, name, icon: Icon, body }) => <button key={id} onClick={() => start(name, body)}>
       <Icon /><span>{name}</span><ArrowRight />
     </button>)}
   </div>
@@ -973,12 +982,12 @@ function Categories({ library, drafts, openScope, edit, create, undo }: {
           <Button variant="ghost" className="justify-start min-w-0" onClick={() => openScope(`folder:${folder.id}`)}>
             <FolderClosed data-icon="inline-start" /><span className="truncate">{folder.name}</span>
           </Button>
-          <span className="category-count">{count} 条</span>
+          <span className="category-count">{t(`${count} 条`, `${count} ${count === 1 ? "prompt" : "prompts"}`)}</span>
           <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`${folder.name}的操作`}><Ellipsis /></Button></DropdownMenuTrigger>
+            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={t(`${folder.name}的操作`, `Actions for ${folder.name}`)}><Ellipsis /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end"><DropdownMenuGroup>
-              <DropdownMenuItem onSelect={() => edit(folder)}>编辑名称和上级…</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => create(folder.id)}>新建子分类…</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => edit(folder)}>{t("编辑名称和上级…", "Edit Name and Parent…")}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => create(folder.id)}>{t("新建子分类…", "New Subfolder…")}</DropdownMenuItem>
             </DropdownMenuGroup></DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -988,17 +997,17 @@ function Categories({ library, drafts, openScope, edit, create, undo }: {
   }
   return <section className="secondary-pane">
     <div className="secondary-content">
-      <div className="secondary-heading"><h1>管理分类</h1>
+      <div className="secondary-heading"><h1>{t("管理分类", "Manage Folders")}</h1>
         <div className="flex items-center gap-2">
-          {undo && <Button variant="outline" onClick={undo}>撤销上次归类</Button>}
-          <Button onClick={() => create()}><FolderPlus data-icon="inline-start" />新建分类</Button>
+          {undo && <Button variant="outline" onClick={undo}>{t("撤销上次归类", "Undo Last Move")}</Button>}
+          <Button onClick={() => create()}><FolderPlus data-icon="inline-start" />{t("新建分类", "New Folder")}</Button>
         </div>
       </div>
       {library.folders.length > 0 ?
         <div className="category-list">{rows()}</div> :
-        <Empty><EmptyHeader><EmptyMedia variant="icon"><FolderTree /></EmptyMedia><EmptyTitle>暂无分类</EmptyTitle></EmptyHeader></Empty>}
+        <Empty><EmptyHeader><EmptyMedia variant="icon"><FolderTree /></EmptyMedia><EmptyTitle>{t("暂无分类", "No folders yet")}</EmptyTitle></EmptyHeader></Empty>}
       {isNative && <Button variant="ghost" className="mt-4" onClick={() => void native("manageFolders")}>
-        排序与删除分类 <ArrowUpRight />
+        {t("排序与删除分类", "Reorder and Delete Folders")} <ArrowUpRight />
       </Button>}
     </div>
   </section>
@@ -1035,15 +1044,16 @@ function FolderDialog({ folders, parent, existing, close, save, busy, writeError
 }) {
   const [name, setName] = useState(existing?.name ?? "")
   const [parentID, setParentID] = useState(existing?.parent ?? parent ?? "")
-  const [error, setError] = useState("")
+  const [duplicate, setDuplicate] = useState(false)
+  const error = duplicate ? t("这个上级分类下已有同名分类。", "A folder with this name already exists here.") : ""
   const available = existing ? folders.filter((folder) => !inFolder(folders, folder.id, existing.id)) : folders
-  const title = existing ? "编辑分类" : parent ? "新建子分类" : "新建分类"
+  const title = existing ? t("编辑分类", "Edit Folder") : parent ? t("新建子分类", "New Subfolder") : t("新建分类", "New Folder")
 
   function submit() {
     const normalized = name.trim()
     if (!normalized) return
     if (folders.some((folder) => folder.id !== existing?.id && folder.name === normalized && (folder.parent ?? "") === parentID)) {
-      setError("这个上级分类下已有同名分类。")
+      setDuplicate(true)
       return
     }
     save({ id: existing?.id ?? newID(), name: normalized, parent: parentID || undefined })
@@ -1053,20 +1063,20 @@ function FolderDialog({ folders, parent, existing, close, save, busy, writeError
     <div className="dialog-body">
       <h2>{title}</h2>
       <FieldGroup className="dialog-fields">
-        <Field data-invalid={Boolean(error)}><FieldLabel htmlFor="folder-name">名称</FieldLabel>
+        <Field data-invalid={Boolean(error)}><FieldLabel htmlFor="folder-name">{t("名称", "Name")}</FieldLabel>
           <Input id="folder-name" autoFocus value={name} aria-invalid={Boolean(error)} aria-describedby={error ? "folder-error" : undefined}
-            onChange={(event) => { setName(event.target.value); setError("") }} />
+            onChange={(event) => { setName(event.target.value); setDuplicate(false) }} />
         </Field>
-        <Field><FieldLabel htmlFor="parent-folder">上级分类</FieldLabel>
-          <NativeFolderSelect id="parent-folder" none="顶层" folders={available} value={parentID}
-            change={(id) => { setParentID(id); setError("") }} />
+        <Field><FieldLabel htmlFor="parent-folder">{t("上级分类", "Parent Folder")}</FieldLabel>
+          <NativeFolderSelect id="parent-folder" none={t("顶层", "Top Level")} folders={available} value={parentID}
+            change={(id) => { setParentID(id); setDuplicate(false) }} />
         </Field>
       </FieldGroup>
       {error && <div id="folder-error" role="alert" className="form-error">{error}</div>}
       {writeError && <div role="alert" className="form-error">{writeError}</div>}
       <div className="dialog-actions">
-        <Button variant="outline" disabled={busy} onClick={close}>取消</Button>
-        <Button onClick={submit} disabled={busy || !name.trim()}>{existing ? "保存" : "创建"}</Button>
+        <Button variant="outline" disabled={busy} onClick={close}>{t("取消", "Cancel")}</Button>
+        <Button onClick={submit} disabled={busy || !name.trim()}>{existing ? t("保存", "Save") : t("创建", "Create")}</Button>
       </div>
     </div>
   </NativeDialog>

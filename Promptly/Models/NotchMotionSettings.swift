@@ -5,12 +5,12 @@ enum NotchMotionPreset: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .quick: "轻快"
-        case .smooth: "顺滑"
-        case .soft: "柔弹"
-        case .lively: "灵动"
-        case .custom: "自定义"
-        case .off: "无动画"
+        case .quick: L10n.text("轻快", "Quick")
+        case .smooth: L10n.text("顺滑", "Smooth")
+        case .soft: L10n.text("柔弹", "Soft")
+        case .lively: L10n.text("灵动", "Lively")
+        case .custom: L10n.text("自定义", "Custom")
+        case .off: L10n.text("无动画", "Off")
         }
     }
 }

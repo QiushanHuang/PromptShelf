@@ -8,9 +8,9 @@ enum PromptScope: String, CaseIterable, Identifiable {
     var id: Self { self }
     var title: String {
         switch self {
-        case .all: "全部"
-        case .pinned: "置顶"
-        case .recent: "最近使用"
+        case .all: L10n.text("全部", "All")
+        case .pinned: L10n.text("置顶", "Pinned")
+        case .recent: L10n.text("最近使用", "Recent")
         }
     }
 
@@ -24,9 +24,26 @@ enum PromptScope: String, CaseIterable, Identifiable {
 
     var emptyTitle: String {
         switch self {
-        case .all: "暂无提示词"
-        case .pinned: "暂无置顶提示词"
-        case .recent: "暂无最近使用"
+        case .all: L10n.text("暂无提示词", "No Prompts Yet")
+        case .pinned: L10n.text("暂无置顶提示词", "No Pinned Prompts")
+        case .recent: L10n.text("暂无最近使用", "No Recent Prompts")
+        }
+    }
+}
+
+enum LauncherActionError {
+    case delete(any Error), duplicate(any Error), pin(any Error), reorder(any Error)
+
+    var message: String {
+        switch self {
+        case let .delete(error):
+            L10n.text("删除失败。", "Couldn’t delete the prompt.") + " " + error.localizedDescription
+        case let .duplicate(error):
+            L10n.text("复制条目失败。", "Couldn’t duplicate the prompt.") + " " + error.localizedDescription
+        case let .pin(error):
+            L10n.text("无法更改置顶。", "Couldn’t update the pin.") + " " + error.localizedDescription
+        case let .reorder(error):
+            L10n.text("无法调整顺序。", "Couldn’t reorder pinned prompts.") + " " + error.localizedDescription
         }
     }
 }
@@ -54,7 +71,7 @@ final class LauncherViewModel: ObservableObject {
         didSet { if oldValue != topicTag { cachedLists.removeAll(keepingCapacity: true) } }
     }
     @Published var scope = PromptScope.all
-    @Published var actionError: String?
+    @Published var actionError: LauncherActionError?
     @Published var libraryUnavailable = false
     var databaseWriter: any DatabaseWriter { promptRepo.databaseWriter }
     // Keep only a few views of one immutable result set. Moving the keyboard
@@ -266,7 +283,7 @@ final class LauncherViewModel: ObservableObject {
                 try await promptRepo.delete(ids: [prompt.id])
                 refreshResults()
             } catch {
-                actionError = "删除失败：\(error.localizedDescription)"
+                actionError = .delete(error)
             }
         }
     }
@@ -277,7 +294,7 @@ final class LauncherViewModel: ObservableObject {
                 _ = try await promptRepo.duplicate(prompt)
                 refreshResults()
             } catch {
-                actionError = "复制条目失败：\(error.localizedDescription)"
+                actionError = .duplicate(error)
             }
         }
     }
@@ -288,7 +305,7 @@ final class LauncherViewModel: ObservableObject {
                 try await promptRepo.toggleFavorite(id: prompt.id)
                 refreshResults()
             } catch {
-                actionError = "无法更改置顶：\(error.localizedDescription)"
+                actionError = .pin(error)
             }
         }
     }
@@ -299,7 +316,7 @@ final class LauncherViewModel: ObservableObject {
                 try await promptRepo.movePinned(id: prompt.id, direction: direction)
                 refreshResults()
             } catch {
-                actionError = "无法调整顺序：\(error.localizedDescription)"
+                actionError = .reorder(error)
             }
         }
     }

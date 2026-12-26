@@ -13,7 +13,7 @@ struct FolderTreeView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Label("分类", systemImage: "folder")
+                Label(L10n.text("分类", "Folders"), systemImage: "folder")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -24,12 +24,12 @@ struct FolderTreeView: View {
                         .font(.caption)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Create Folder")
-                .help("Create Folder")
+                .accessibilityLabel(L10n.text("新建分类", "New Folder"))
+                .help(L10n.text("新建分类", "New Folder"))
             }
 
             if rootFolders.isEmpty {
-                Text("No folders")
+                Text(L10n.text("暂无分类", "No Folders"))
                     .font(.caption)
                     .foregroundStyle(.tertiary)
                     .padding(.vertical, 4)

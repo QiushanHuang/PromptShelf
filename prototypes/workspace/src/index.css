@@ -87,6 +87,8 @@
 .brand { display: flex; align-items: center; gap: 9px; height: 60px; padding-inline: 19px 10px;
   color: var(--ink); font-size: 1rem; font-weight: 660; letter-spacing: -.03em; }
 .scope-title { display: flex; flex: 1 1 128px; align-items: baseline; gap: 9px; min-width: 58px; }
+:root:lang(en) .scope-title { min-inline-size: 138px; }
+:root:lang(en) .toolbar-filter { flex-basis: 285px; }
 .scope-title h1 { min-width: 0; font-size: 1.12rem; font-weight: 660; letter-spacing: -.022em;
   white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 .focus-title { min-width: 0; font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -196,7 +198,7 @@
 .focus-area .editor-status { padding-inline: clamp(16px, 4vw, 64px); }
 .secondary-pane { overflow: auto; overscroll-behavior: contain; }
 .secondary-content { margin-inline: auto; max-width: 870px; padding: 28px clamp(18px, 4vw, 55px); }
-.secondary-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block-end: 22px; }
+.secondary-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-block-end: 22px; }
 .secondary-heading h1 { font-size: 1.65rem; font-weight: 680; letter-spacing: -.03em; }
 .category-list { border: 1px solid var(--border); border-radius: 10px; background: var(--card); overflow: clip; }
 .category-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 6px; }
@@ -231,12 +233,12 @@
 .native-dialog:modal { overscroll-behavior: contain; }
 .native-dialog .secondary-heading { margin: 0; }
 .native-dialog::backdrop { background: #151d1660; }
-.dialog-body { display: grid; gap: 16px; padding: 22px; }
+.dialog-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 22px; overflow-wrap: anywhere; }
 .dialog-body h2 { font-size: 1.17rem; font-weight: 680; }
 .dialog-body > p { color: var(--muted-foreground); }
 .dialog-fields { gap: 12px; }
-.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
-.native-select { inline-size: 100%; block-size: 36px; padding-inline: 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--card); }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.native-select { min-inline-size: 0; max-inline-size: 100%; inline-size: 100%; block-size: 36px; padding-inline: 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--card); }
 .form-error { color: var(--destructive); font-size: .8rem; }
 .import-result { display: flex; align-items: center; gap: 7px; margin-block-start: 8px; font-size: .8rem; color: var(--muted-foreground); }
 .import-result svg { width: 14px; flex: none; }
@@ -250,7 +252,7 @@
 .quick-footer:empty { display:none; }
 .quick-code, .quick-language { font-size: .73rem; flex:none; color: var(--muted-foreground); }
 .quick-language { color: var(--primary); font-weight: 630; }
-.quick-footer { min-height: 40px; background: var(--list); display: flex; align-items: center; justify-content: end;
+.quick-footer { flex-wrap: wrap; min-height: 40px; background: var(--list); display: flex; align-items: center; justify-content: end;
   padding-inline: 16px; gap: 7px; color: var(--muted-foreground); font-size: .8rem; border-top: 1px solid var(--border); }
 .quick-footer button { display: flex; align-items: center; gap: 6px; margin-inline-end: auto; color: var(--primary); min-height: 32px; }
 .quick-footer button:hover { text-decoration: underline; }
@@ -265,17 +267,40 @@
   .toolbar-filter { flex-basis: 230px; }
   .list-search kbd, .top-actions .wide-label { display: none; }
   .top-actions .new-actions button:first-child { padding-inline: 9px; }
-  .top-actions button[aria-label="导入提示词"] { width: 32px; padding-inline: 0; }
+  .top-actions .import-action { width: 32px; padding-inline: 0; }
   .top-actions .library-switch button { padding-inline: 7px; }
   .scope-title { flex-basis: 116px; gap: 5px; }
 }
+/* Reserve room for “All Prompts” and the search field on a small Mac window. */
+@media (min-width: 1071px) {
+  :root:lang(en) { --rail-size: clamp(14rem, 22vw, 17.25rem); }
+  :root:lang(en) .folder-nav-row .nav-button { padding-inline-end: 5px; gap: 6px; }
+}
+@media (min-width: 921px) and (max-width: 1070px) {
+  :root:lang(en) { --rail-size: 11.75rem; }
+  :root:lang(en) .brand { padding-inline-start: 10px; gap: 6px; }
+  :root:lang(en) .nav-scroll > .nav-button, :root:lang(en) .nav-bottom .nav-button { padding-inline: 8px; }
+}
+@media (max-width: 1120px) {
+  :root:lang(en) .scope-title { flex-basis: 162px; }
+  :root:lang(en) .list-search kbd { display: none; }
+  :root:lang(en) .toolbar-filter { flex-basis: 248px; min-width: 176px; }
+}
+@media (max-width: 820px) {
+  :root:lang(en) .scope-title { min-inline-size: 110px; flex-basis: 110px; gap: 5px; }
+  :root:lang(en) .topbar { gap: 6px; }
+}
+@media (min-width: 821px) and (max-width: 1120px) {
+  :root:lang(en) .import-action { width: 32px; padding-inline: 0; }
+  :root:lang(en) .import-action .wide-label { display: none; }
+}
 @media (max-width: 630px) {
   .topbar { flex-wrap: wrap; min-height: 94px; height: auto; padding-block: 8px; }
-  .toolbar-filter { order: 3; flex: 1 0 100%; }
+  .toolbar-filter, :root:lang(en) .toolbar-filter { order: 3; flex: 1 0 100%; }
   .toolbar-filter + .top-actions { border: 0; padding: 0; }
 }
 
-.mobile-nav, .mobile-back, .compact-pane, .compact-label { display: none; }
+.mobile-nav, .mobile-back, .compact-pane { display: none; }
 
 @media (max-width: 1070px) {
   :root { --rail-size: 11rem; }
@@ -298,7 +323,6 @@
   .brand { gap: 4px; padding-inline-start: 2px; font-size: .875rem; }
   .brand-mark { display: none; }
   .wide-label { display: none; }
-  .compact-label { display: inline; }
   .top-actions { gap: 4px; }
   .top-actions button { padding-inline: 7px; }
   .document { padding-block-start: 14px; }
@@ -341,7 +365,7 @@
 .import-source small { color: var(--muted-foreground); font-size: .76rem; }
 .import-source:hover, .import-source[data-active=true] { border-color: var(--primary); background: var(--accent); }
 .import-checkbox { display: flex; gap: 8px; align-items: center; font-size: .82rem; margin-block-start: 10px; }
-.import-checkbox input { width: 15px; height: 15px; accent-color: var(--primary); }
+.import-checkbox input { flex: none; width: 15px; height: 15px; accent-color: var(--primary); }
 .import-preview { margin: 0; padding: 12px 14px; }
 .import-preview strong { font-weight: 600; display: block; color: var(--accent-foreground); }
 .import-preview p { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }

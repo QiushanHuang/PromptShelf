@@ -64,7 +64,7 @@
   background: transparent;
   font-size: .8125rem;
 }
-.ref-filter-row { gap: 12px; padding-inline-end: 4px; justify-content: space-between; }
+.ref-filter-row { flex-wrap: wrap; gap: 12px; padding-inline-end: 4px; justify-content: space-between; }
 .ref-filter-row [data-slot="select-trigger"] { background: var(--card); box-shadow: none; font-size: .8rem; }
 .ref-results, .ref-reader {
   overflow: auto;
@@ -190,7 +190,7 @@
 .ref-form [data-slot="field-group"] { gap: 18px; }
 .ref-form [data-slot="field"] { min-inline-size: 0; gap: 7px; }
 .ref-form [data-slot="field-label"] { font-size: .8125rem; }
-.ref-form .ref-field-pair { display: grid; grid-template-columns: minmax(0, 1fr) 8rem; gap: 12px; }
+.ref-form .ref-field-pair { display: grid; grid-template-columns: minmax(0, 1fr) 9rem; gap: 12px; }
 .ref-form textarea { font-size: .9rem; font-family: inherit; line-height: 1.7; min-block-size: 7rem; resize: vertical; field-sizing: fixed; }
 .ref-form input, .ref-form [data-slot="select-trigger"], .ref-form textarea { background: var(--card); }
 .ref-form details { border-block-start: 1px solid var(--border); }

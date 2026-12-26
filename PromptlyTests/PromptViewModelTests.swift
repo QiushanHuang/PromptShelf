@@ -76,6 +76,9 @@ final class PromptViewModelTests: XCTestCase {
         let prompt = PendingDeletion.prompt(id: "p1", name: "Explain Swift")
         XCTAssertEqual(prompt.id, "prompt:p1")
         XCTAssertEqual(prompt, .prompt(id: "p1", name: "Explain Swift"))
+        let prior = L10n.snapshot
+        defer { L10n.apply(prior.preference, preferred: [prior.resolved.rawValue]) }
+        L10n.apply(.english)
         XCTAssertEqual(prompt.message, "Delete “Explain Swift”? This cannot be undone.")
 
         let folder = PendingDeletion.folder(
@@ -85,13 +88,18 @@ final class PromptViewModelTests: XCTestCase {
             affectedPromptCount: 3
         )
         XCTAssertEqual(folder.id, "folder:f1")
-        XCTAssertTrue(folder.message.contains("2 descendant folders"))
-        XCTAssertTrue(folder.message.contains("3 affected prompts move to “No Folder”"))
+        XCTAssertTrue(folder.message.contains("2 subfolders"))
+        XCTAssertTrue(folder.message.contains("3 prompts will move to Unfiled"))
         XCTAssertTrue(folder.message.contains("This cannot be undone."))
 
         let error = UserFacingError.failed(.deletePrompt)
         XCTAssertEqual(error.id, "deletePrompt")
         XCTAssertEqual(error.title, "Prompt Wasn't Deleted")
+        XCTAssertFalse(error.message.contains("SQLite"))
+        L10n.apply(.simplifiedChinese)
+        XCTAssertEqual(prompt.message, "删除“Explain Swift”？此操作无法撤销。")
+        XCTAssertEqual(folder.message, "删除“Work”及其 2 个子分类？3 条提示词将移至“未分类”。此操作无法撤销。")
+        XCTAssertEqual(error.title, "未能删除提示词")
         XCTAssertFalse(error.message.contains("SQLite"))
     }
 

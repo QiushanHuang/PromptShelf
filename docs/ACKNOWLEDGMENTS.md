@@ -7,7 +7,7 @@ PromptShelf is a derivative of [Promptly](https://github.com/nabobery/Promptly/t
 | Dependency | Source | Included here |
 | --- | --- | --- |
 | GRDB.swift | [7.9.0](https://github.com/groue/GRDB.swift/tree/aa0079aeb82a4bf00324561a40bffe68c6fe1c26) | Swift sources, SQLite shim, privacy manifest and [license](../Vendor/GRDB/LICENSE) |
-| KeyboardShortcuts | [2.4.0](https://github.com/sindresorhus/KeyboardShortcuts/tree/1aef85578fdd4f9eaeeb8d53b7b4fc31bf08fe27) | Runtime sources, localizations and [license](../Vendor/KeyboardShortcuts/license) |
+| KeyboardShortcuts | [2.4.0](https://github.com/sindresorhus/KeyboardShortcuts/tree/1aef85578fdd4f9eaeeb8d53b7b4fc31bf08fe27) | Runtime sources, localizations and [license](../Vendor/KeyboardShortcuts/license). PromptShelf adds an in-process language override for recorder labels and shortcut conflict alerts in `Utilities.swift`. |
 | DynamicNotchKit | [1.1.0](https://github.com/mrkai77/DynamicNotchKit/tree/cd0b3e52d537db115ad3a9d89601f20e0bee8d27) | The [NotchShape](../Vendor/DynamicNotchKit/Sources/DynamicNotchKit/Views/NotchShape.swift) component and [license](../Vendor/DynamicNotchKit/LICENSE) |
 
 The local SwiftPM manifests omit upstream test targets and optional documentation tooling. [Clipy](https://github.com/Clipy/Clipy) informed the snippet workflow. No Clipy code or artwork is included.

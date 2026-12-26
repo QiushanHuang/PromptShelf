@@ -13,7 +13,9 @@ struct PromptlyApp: App {
         let (appState, testConfiguration) = Self.makeUITestAppState()
         let menuBarDependencies = MenuBarDependencies.uiTest(appState: appState)
         #else
-        let appState = AppState()
+        let settings = AppSettings()
+        L10n.apply(settings.language)
+        let appState = AppState(settings: settings)
         let menuBarDependencies = MenuBarDependencies.live(appState: appState)
         #endif
         _appState = StateObject(wrappedValue: appState)
@@ -77,14 +79,14 @@ struct PromptlyApp: App {
             .environmentObject(appState)
         }
 
-        WindowGroup("提示词编辑", for: PromptEditorRoute.self) { route in
+        WindowGroup(L10n.text("提示词编辑", "Prompt Editor"), for: PromptEditorRoute.self) { route in
             PromptEditorWindow(route: route.wrappedValue)
                 .environmentObject(appState)
         }
         .windowResizability(.contentSize)
         .defaultSize(width: 560, height: 560)
 
-        Window("管理分类", id: "folder-management") {
+        Window(L10n.text("管理分类", "Manage Folders"), id: "folder-management") {
             FolderManagementView(
                 folderRepo: appState.folderRepo,
                 promptRepo: appState.promptRepo
@@ -92,7 +94,7 @@ struct PromptlyApp: App {
         }
         .windowResizability(.contentSize)
 
-        WindowGroup("分类编辑", for: FolderEditorRoute.self) { route in
+        WindowGroup(L10n.text("分类编辑", "Folder Editor"), for: FolderEditorRoute.self) { route in
             FolderEditorWindow(route: route.wrappedValue)
                 .environmentObject(appState)
         }
@@ -136,8 +138,10 @@ struct PromptlyApp: App {
         } else {
             defaults = nil
         }
+        let settings = defaults.map(AppSettings.init(userDefaults:)) ?? AppSettings()
+        L10n.apply(settings.language)
         let appState = AppState(
-            settings: defaults.map(AppSettings.init(userDefaults:)),
+            settings: settings,
             hotkeys: defaults.map {
                 HotkeyManager(keyboardShortcuts: UITestKeyboardShortcutsProvider(), userDefaults: $0)
             }

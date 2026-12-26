@@ -1,4 +1,7 @@
 .preference-page { max-inline-size: 820px; }
+.preference-page .language-row { margin-block-end: 24px; }
+.preference-page .preference-row { flex-wrap: wrap; }
+.preference-page .preference-row [data-slot=select-trigger] { min-width: 154px; }
 .preference-section + .preference-section { margin-block-start: 24px; }
 .preference-section h2 { font-size: .82rem; font-weight: 610; margin: 0 0 8px 2px; color: var(--muted-foreground); }
 .preference-rows { border: 1px solid var(--border); background: var(--card); border-radius: 12px; overflow: hidden; }

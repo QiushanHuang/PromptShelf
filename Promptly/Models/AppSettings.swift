@@ -55,10 +55,19 @@ final class AppSettings {
         static let hasCompletedFirstLaunchGuide = "hasCompletedFirstLaunchGuide"
         static let notchActivationMode = "notchActivationMode"
         static let notchMotion = "notchMotion.v1"
+        static let language = "interfaceLanguage"
     }
 
     // Window navigation only. Never persist a selected tab across launches.
     var currentSettingsPane: SettingsPane = .general
+
+    var language: AppLanguage {
+        didSet {
+            guard language != oldValue else { return }
+            defaults.set(language.rawValue, forKey: Keys.language)
+            L10n.apply(language)
+        }
+    }
 
     var notchEnabled = true {
         didSet { defaults.set(notchEnabled, forKey: "notchEnabled") }
@@ -110,6 +119,7 @@ final class AppSettings {
 
     init(userDefaults: UserDefaults = .standard) {
         defaults = userDefaults
+        language = AppLanguage(rawValue: userDefaults.string(forKey: Keys.language) ?? "") ?? .system
 
         // These legacy values were never authoritative. Remove them while preserving all current preferences.
         defaults.removeObject(forKey: "launchAtLogin")

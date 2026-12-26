@@ -69,12 +69,14 @@ final class PromptIslandRenderingTests: XCTestCase {
         defer { model.cleanup() }
         let host = hostView(LauncherView(viewModel: model), size: NSSize(width: 820, height: 500))
 
-        await waitUntil(host: host) { self.accessibleText(in: host).contains("暂无提示词") }
+        await waitUntil(host: host) {
+            self.accessibleText(in: host).contains(L10n.isEnglish ? "No Prompts Yet" : "暂无提示词")
+        }
 
         XCTAssertNotNil(element("launcher.newPrompt", in: host))
         XCTAssertTrue(model.visibleResults.isEmpty)
         XCTAssertNil(element("launcher.copy", in: host))
-        XCTAssertTrue(accessibleText(in: host).contains("暂无提示词"))
+        XCTAssertTrue(accessibleText(in: host).contains(L10n.isEnglish ? "No Prompts Yet" : "暂无提示词"))
         try assertRendered(host, expectedSize: NSSize(width: 820, height: 500), name: "empty-panel")
     }
 
@@ -85,7 +87,7 @@ final class PromptIslandRenderingTests: XCTestCase {
         let host = hostView(LauncherView(viewModel: model), size: NSSize(width: 820, height: 500))
 
         await waitUntil(host: host) { model.searchError != nil }
-        await waitUntil(host: host) { self.accessibleText(in: host).contains("重试") }
+        await waitUntil(host: host) { self.accessibleText(in: host).contains(L10n.isEnglish ? "Retry" : "重试") }
 
         XCTAssertEqual(model.searchError, .failed(.search))
         XCTAssertNil(element("launcher.copy", in: host))
@@ -130,19 +132,22 @@ final class PromptIslandRenderingTests: XCTestCase {
 
         XCTAssertNotNil(element("folderEditor.nameField", in: host))
         XCTAssertEqual(element("folderEditor.saveButton", in: host)?.isAccessibilityEnabled(), false)
-        XCTAssertTrue(accessibleText(in: host).contains("上级分类"))
+        XCTAssertTrue(accessibleText(in: host).contains(L10n.isEnglish ? "Parent Folder" : "上级分类"))
         try assertRendered(host, expectedSize: NSSize(width: 420, height: 220), name: "folder-editor")
     }
 
-    func test_generalSettingsRendersIsolatedPreferences() async throws {
-        let database = try XCTUnwrap(database)
-        let settings = AppSettings(userDefaults: try XCTUnwrap(defaults))
-        let state = AppState(
-            dbWriter: database,
+    private func settingsState(_ settings: AppSettings) throws -> AppState {
+        AppState(
+            dbWriter: try XCTUnwrap(database),
             settings: settings,
             launcher: RenderingLauncher(),
             hotkeys: RenderingHotkeys()
         )
+    }
+
+    func test_generalSettingsRendersIsolatedPreferences() async throws {
+        let settings = AppSettings(userDefaults: try XCTUnwrap(defaults))
+        let state = try settingsState(settings)
         defer { state.terminate() }
         let host = hostView(
             GeneralSettingsView(settings: settings).environmentObject(state),
@@ -151,6 +156,7 @@ final class PromptIslandRenderingTests: XCTestCase {
 
         await waitUntil(host: host) { self.element("settings.appearancePicker", in: host) != nil }
 
+        XCTAssertNotNil(element("settings.language", in: host))
         XCTAssertNotNil(element("settings.notchEnabled", in: host))
         XCTAssertNotNil(element("settings.notchActivationMode", in: host))
         XCTAssertNotNil(element("settings.openNotchMotion", in: host))
@@ -182,12 +188,7 @@ final class PromptIslandRenderingTests: XCTestCase {
 
     func test_animationTabIsReachableFromNativeSettingsAndReflectsDisabledControls() async throws {
         let settings = AppSettings(userDefaults: try XCTUnwrap(defaults))
-        let state = AppState(
-            dbWriter: try XCTUnwrap(database),
-            settings: settings,
-            launcher: RenderingLauncher(),
-            hotkeys: RenderingHotkeys()
-        )
+        let state = try settingsState(settings)
         defer { state.terminate() }
         let size = CGSize(width: 520, height: 440)
         let window = SettingsView.makeWindow(state: state)
@@ -262,6 +263,33 @@ final class PromptIslandRenderingTests: XCTestCase {
 }
 
 extension PromptIslandRenderingTests {
+    func test_switchingNativeSettingsInPlaceUpdatesWindowAndControlsInBothLanguages() async throws {
+        let before = L10n.snapshot
+        defer { L10n.apply(before.preference, preferred: [before.resolved.rawValue]) }
+        let settings = AppSettings(userDefaults: try XCTUnwrap(defaults))
+        settings.notchEnabled = true
+        settings.language = .english
+        let state = try settingsState(settings)
+        defer { state.terminate() }
+        let window = SettingsView.makeWindow(state: state)
+        windows.append(window)
+        let content = try XCTUnwrap(window.contentView)
+        window.orderFront(nil)
+        for language in [AppLanguage.english, .simplifiedChinese] {
+            settings.language = language
+            let english = language == .english
+            await waitUntil(host: content) {
+                self.accessibleText(in: content).contains(english ? "Show Notch" : "显示灵动岛入口")
+            }
+            XCTAssertEqual(window.title, english ? "App Settings" : "App 设置")
+            XCTAssertEqual(settings.currentSettingsPane, .general)
+            XCTAssertNotNil(element("settings.language", in: content))
+            XCTAssertNotNil(element("settings.notchActivationMode", in: content))
+            try await Task.sleep(for: .milliseconds(180))
+            try assertRendered(content, expectedSize: SettingsView.size, name: english ? "language-en" : "language-zh")
+        }
+    }
+
     func test_searchExcerptShowsLateMatchWithReadableContext() {
         let preamble = String(repeating: "输出前检查。", count: 110)
         let body = preamble + "\n\n复查原始 Evidence Chain 以及出处。"
@@ -278,7 +306,7 @@ extension PromptIslandRenderingTests {
         await waitUntil(host: host) { self.element("settings.shortcutRecorder", in: host) != nil }
         XCTAssertNotNil(element("settings.pastePermissionStatus", in: host))
         XCTAssertNotNil(element("settings.openAccessibility", in: host))
-        XCTAssertFalse(accessibleText(in: host).contains("复制诊断信息"))
+        XCTAssertFalse(accessibleText(in: host).contains(L10n.isEnglish ? "Copy Diagnostics" : "复制诊断信息"))
         try assertRendered(host, expectedSize: NSSize(width: 520, height: 440), name: "shortcut-settings")
     }
 

@@ -30,11 +30,12 @@ struct PromptDetailView: View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
-                    Text(prompt.name)
+                    Text(verbatim: prompt.name)
                         .font(.title3.weight(.semibold))
 
                     if prompt.isFavorite {
-                        Image(systemName: "star.fill")
+                        Image(systemName: "pin.fill")
+                            .accessibilityLabel(L10n.text("置顶", "Pinned"))
                             .foregroundStyle(.yellow)
                             .font(.caption)
                     }
@@ -43,7 +44,7 @@ struct PromptDetailView: View {
                 if !prompt.tags.isEmpty {
                     HStack(spacing: 4) {
                         ForEach(prompt.tags, id: \.self) { tag in
-                            Text(tag)
+                            Text(verbatim: tag)
                                 .font(.caption2)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
@@ -61,7 +62,7 @@ struct PromptDetailView: View {
                     copyContent()
                 } label: {
                     Label(
-                        copied ? "Copied" : "复制",
+                        copied ? L10n.text("已复制", "Copied") : L10n.text("复制", "Copy"),
                         systemImage: copied ? "checkmark" : "doc.on.doc"
                     )
                 }
@@ -69,7 +70,7 @@ struct PromptDetailView: View {
                 Button {
                     openWindow(value: PromptEditorRoute.edit(promptId: prompt.id))
                 } label: {
-                    Label("编辑", systemImage: "pencil")
+                    Label(L10n.text("编辑", "Edit"), systemImage: "pencil")
                 }
             }
         }
@@ -77,7 +78,7 @@ struct PromptDetailView: View {
 
     private var contentSection: some View {
         ScrollView {
-            Text(prompt.content)
+            Text(verbatim: prompt.content)
                 .font(.system(.body, design: .monospaced))
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -87,9 +88,9 @@ struct PromptDetailView: View {
 
     private var metadataSection: some View {
         HStack(spacing: 16) {
-            metadataItem("Created", value: prompt.createdAt.relativeFormatted)
-            metadataItem("Modified", value: prompt.updatedAt.relativeFormatted)
-            metadataItem("Used", value: "\(prompt.useCount) times")
+            metadataItem(L10n.text("创建时间", "Created"), value: prompt.createdAt.relativeFormatted)
+            metadataItem(L10n.text("修改时间", "Modified"), value: prompt.updatedAt.relativeFormatted)
+            metadataItem(L10n.text("使用次数", "Uses"), value: prompt.useCount.formatted(.number.locale(L10n.locale)))
         }
         .font(.caption)
         .foregroundStyle(.secondary)

@@ -16,6 +16,7 @@ struct ShortcutRecorderControl: NSViewRepresentable {
 
     func updateNSView(_ recorder: KeyboardShortcuts.RecorderCocoa, context: Context) {
         recorder.shortcutName = name
+        Self.updateLabels(recorder)
         context.coordinator.requestFocus(recorder, request: focusRequest)
     }
 
@@ -29,11 +30,21 @@ struct ShortcutRecorderControl: NSViewRepresentable {
         onChange: @escaping (KeyboardShortcuts.Shortcut?) -> Void
     ) -> KeyboardShortcuts.RecorderCocoa {
         let recorder = KeyboardShortcuts.RecorderCocoa(for: name, onChange: onChange)
-        recorder.placeholderString = "录制快捷键"
-        recorder.setAccessibilityLabel("唤出面板快捷键")
         recorder.setAccessibilityIdentifier("settings.shortcutRecorder")
-        recorder.setAccessibilityHelp("点击“修改快捷键”后按下新的组合键；Escape 取消录制。")
+        updateLabels(recorder)
         return recorder
+    }
+
+    private static func updateLabels(_ recorder: KeyboardShortcuts.RecorderCocoa) {
+        // The recorder manages its own placeholder and event monitor while it has focus.
+        if recorder.currentEditor() == nil {
+            recorder.placeholderString = L10n.text("录制快捷键", "Record Shortcut")
+        }
+        recorder.setAccessibilityLabel(L10n.text("唤出面板快捷键", "Open Quick Panel shortcut"))
+        recorder.setAccessibilityHelp(L10n.text(
+            "点击“修改快捷键”后按下新的组合键。按 Escape 取消录制。",
+            "Click Change Shortcut, then press a new key combination. Press Escape to cancel."
+        ))
     }
 
     @MainActor final class Coordinator {

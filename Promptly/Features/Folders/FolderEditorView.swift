@@ -69,11 +69,15 @@ struct FolderEditorView: View {
             nameFocused = true
         }
         .interactiveDismissDisabled(hasChanges || saveState.isSaving)
-        .confirmationDialog("放弃未保存的更改？", isPresented: $confirmingDiscard, titleVisibility: .visible) {
-            Button("放弃更改", role: .destructive) { dismiss() }
-            Button("继续编辑", role: .cancel) { }
+        .confirmationDialog(
+            L10n.text("放弃未保存的更改？", "Discard Unsaved Changes?"),
+            isPresented: $confirmingDiscard,
+            titleVisibility: .visible
+        ) {
+            Button(L10n.text("放弃更改", "Discard Changes"), role: .destructive) { dismiss() }
+            Button(L10n.text("继续编辑", "Keep Editing"), role: .cancel) { }
         } message: {
-            Text("本次编辑的分类信息将丢失，无法撤销。")
+            Text(L10n.text("本次编辑的分类信息将丢失，无法撤销。", "Your changes to this folder will be lost. This cannot be undone."))
         }
     }
 
@@ -83,30 +87,30 @@ struct FolderEditorView: View {
                 Image(systemName: "folder.fill")
                     .foregroundStyle(colorSelection.wrappedValue)
                     .accessibilityHidden(true)
-                TextField("名称", text: $name)
+                TextField(L10n.text("名称", "Name"), text: $name)
                     .accessibilityIdentifier("folderEditor.nameField")
                     .focused($nameFocused)
             }
 
-            Picker("上级分类", selection: $parentId) {
-                Text("顶层").tag(String?.none)
+            Picker(L10n.text("上级分类", "Parent Folder"), selection: $parentId) {
+                Text(L10n.text("顶层", "Top Level")).tag(String?.none)
                 ForEach(parentCandidates) { folder in
-                    Text(path(for: folder)).tag(Optional(folder.id))
+                    Text(verbatim: path(for: folder)).tag(Optional(folder.id))
                 }
             }
             .accessibilityIdentifier("folderEditor.parentPicker")
-            .help(parentCandidates.first(where: { $0.id == parentId }).map(path(for:)) ?? "顶层")
+            .help(parentCandidates.first(where: { $0.id == parentId }).map(path(for:)) ?? L10n.text("顶层", "Top Level"))
 
             HStack {
-                ColorPicker("颜色", selection: colorSelection, supportsOpacity: false)
+                ColorPicker(L10n.text("颜色", "Color"), selection: colorSelection, supportsOpacity: false)
                     .accessibilityIdentifier("folderEditor.colorPicker")
                 if !colorHex.isEmpty {
                     Button { colorHex = "" } label: {
                         Image(systemName: "arrow.counterclockwise").frame(width: 24, height: 24)
                     }
                         .buttonStyle(.borderless)
-                        .accessibilityLabel("恢复默认分类颜色")
-                        .help("恢复默认颜色")
+                        .accessibilityLabel(L10n.text("恢复默认分类颜色", "Restore Default Folder Color"))
+                        .help(L10n.text("恢复默认颜色", "Restore Default Color"))
                 }
             }
             if let message = saveState.errorMessage {
@@ -123,15 +127,15 @@ struct FolderEditorView: View {
 
     private var footer: some View {
         HStack(spacing: 8) {
-            if saveState.isSaving { ProgressView().controlSize(.small).accessibilityLabel("保存中") }
+            if saveState.isSaving { ProgressView().controlSize(.small).accessibilityLabel(L10n.text("保存中", "Saving")) }
             Spacer()
-            Button("取消") {
+            Button(L10n.text("取消", "Cancel")) {
                 if hasChanges { confirmingDiscard = true } else { dismiss() }
             }
             .keyboardShortcut(.cancelAction)
             .disabled(saveState.isSaving)
 
-            Button(isEditing ? "保存" : "创建分类") { save() }
+            Button(isEditing ? L10n.text("保存", "Save") : L10n.text("创建分类", "Create Folder")) { save() }
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier("folderEditor.saveButton")
                 .keyboardShortcut(.defaultAction)

@@ -79,70 +79,32 @@ struct GeneralSettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        Form {
-            Section("快速取用") {
-                Toggle("显示刘海入口", isOn: Binding(
-                    get: { settings.notchEnabled },
-                    set: { settings.notchEnabled = $0; appState.notch?.setEnabled($0) }
-                ))
-                .accessibilityIdentifier("settings.notchEnabled")
-
-                Picker("展开方式", selection: $settings.notchActivationMode) {
-                    Text("悬停").tag(NotchActivationMode.hover)
-                    Text("点击").tag(NotchActivationMode.click)
-                }
-                .pickerStyle(.segmented)
-                .disabled(!settings.notchEnabled)
-                .help("悬停时可预览，点击后保持展开。选择“点击”可关闭悬停预览。")
-                .accessibilityLabel("刘海展开")
-                .accessibilityIdentifier("settings.notchActivationMode")
-                .onChange(of: settings.notchActivationMode) { appState.notch?.configurationChanged() }
-
-                LabeledContent("灵动岛动画") {
-                    Button {
-                        settings.currentSettingsPane = .notch
-                    } label: {
-                        HStack(spacing: 5) {
-                            Text(settings.notchMotion.preset.title)
-                            Image(systemName: "chevron.right").font(.caption)
-                        }
+        VStack(spacing: 0) {
+            HStack {
+                Label(L10n.text("界面语言", "Language"), systemImage: "globe").accessibilityHidden(true)
+                Spacer()
+                Picker(L10n.text("界面语言", "Language"), selection: $settings.language) {
+                    ForEach(AppLanguage.allCases) { language in
+                        Text(language.title).tag(language)
                     }
-                    .buttonStyle(.borderless)
-                    .accessibilityIdentifier("settings.openNotchMotion")
-                    .accessibilityLabel("调整灵动岛动画")
-                    .accessibilityValue(settings.notchMotion.preset.title)
                 }
-
-                Toggle("复制后收起面板", isOn: $settings.dismissAfterCopy)
-                    .accessibilityIdentifier("settings.dismissAfterCopy")
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize()
+                .accessibilityLabel(L10n.text("界面语言", "Language"))
+                .accessibilityIdentifier("settings.language")
             }
+            .padding(.horizontal, 28)
+            .padding(.top, 16)
 
-            Section("外观与启动") {
-                Picker("外观", selection: $settings.appearance) {
-                    ForEach(AppSettings.Appearance.allCases, id: \.self) { appearance in
-                        Text(appearance == .system ? "跟随系统" : (appearance == .light ? "浅色" : "深色"))
-                            .tag(appearance)
-                            .accessibilityIdentifier("settings.appearance.\(appearance.rawValue)")
-                    }
-                }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("settings.appearancePicker")
-
-                Toggle("在程序坞显示图标", isOn: Binding(
-                    get: { settings.showInDock },
-                    set: { newValue in
-                        settings.showInDock = newValue
-                        NSApp.setActivationPolicy(newValue ? .regular : .accessory)
-                    }
-                ))
-                .accessibilityIdentifier("settings.showInDock")
-
-                loginControl
+            Form {
+                quickAccess
+                appearanceAndStartup
             }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .padding(.horizontal, 8)
         }
-        .formStyle(.grouped)
-        .scrollContentBackground(.hidden)
-        .padding(8)
         .onAppear { launchAtLogin.refresh() }
         .onChange(of: scenePhase) {
             if scenePhase == .active { launchAtLogin.refresh() }
@@ -150,14 +112,101 @@ struct GeneralSettingsView: View {
         .alert(item: Binding(
             get: { launchAtLogin.error },
             set: { if $0 == nil { launchAtLogin.dismissError() } }
-        )) { _ in
+        )) { error in
             Alert(
-                title: Text("登录启动设置失败"),
-                message: Text("请检查系统设置中的登录项权限。"),
-                primaryButton: .default(Text("打开登录项设置…")) { openLoginItemsSettings() },
-                secondaryButton: .cancel(Text("取消"))
+                title: Text(error.title),
+                message: Text(error.message),
+                primaryButton: .default(Text(L10n.text("打开登录项设置…", "Open Login Items…"))) {
+                    openLoginItemsSettings()
+                },
+                secondaryButton: .cancel(Text(L10n.text("取消", "Cancel")))
             )
         }
+    }
+
+    private var quickAccess: some View {
+        Section(L10n.text("快速取用", "Quick Access")) {
+            Toggle(L10n.text("显示灵动岛入口", "Show Notch"), isOn: Binding(
+                get: { settings.notchEnabled },
+                set: { settings.notchEnabled = $0; appState.notch?.setEnabled($0) }
+            ))
+            .accessibilityIdentifier("settings.notchEnabled")
+
+            Picker(L10n.text("展开方式", "Open on"), selection: $settings.notchActivationMode) {
+                Text(L10n.text("悬停", "Hover")).tag(NotchActivationMode.hover)
+                Text(L10n.text("点击", "Click")).tag(NotchActivationMode.click)
+            }
+            .pickerStyle(.segmented)
+            .disabled(!settings.notchEnabled)
+            .help(L10n.text(
+                "悬停时可预览，点击后保持展开。选择“点击”可关闭悬停预览。",
+                "Hover to preview. Click to keep the notch open. Choose Click to turn off hover previews."
+            ))
+            .accessibilityLabel(L10n.text("灵动岛展开方式", "How to open the notch"))
+            .accessibilityIdentifier("settings.notchActivationMode")
+            .onChange(of: settings.notchActivationMode) { appState.notch?.configurationChanged() }
+
+            LabeledContent(L10n.text("灵动岛动画", "Notch Motion")) {
+                Button {
+                    settings.currentSettingsPane = .notch
+                } label: {
+                    HStack(spacing: 5) {
+                        Text(settings.notchMotion.preset.title)
+                        Image(systemName: "chevron.right").font(.caption)
+                    }
+                }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("settings.openNotchMotion")
+                .accessibilityLabel(L10n.text("调整灵动岛动画", "Adjust notch motion"))
+                .accessibilityValue(settings.notchMotion.preset.title)
+            }
+
+            Toggle(L10n.text("复制后收起面板", "Close panel after copying"), isOn: $settings.dismissAfterCopy)
+                .accessibilityIdentifier("settings.dismissAfterCopy")
+        }
+    }
+
+    private var appearanceAndStartup: some View {
+        Section(L10n.text("外观与启动", "Appearance & Startup")) {
+            Picker(L10n.text("外观", "Appearance"), selection: $settings.appearance) {
+                ForEach(AppSettings.Appearance.allCases, id: \.self) { appearance in
+                    Text(appearanceName(appearance))
+                        .tag(appearance)
+                        .accessibilityIdentifier("settings.appearance.\(appearance.rawValue)")
+                }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("settings.appearancePicker")
+
+            Toggle(L10n.text("在程序坞显示图标", "Show icon in Dock"), isOn: Binding(
+                get: { settings.showInDock },
+                set: { newValue in
+                    settings.showInDock = newValue
+                    NSApp.setActivationPolicy(newValue ? .regular : .accessory)
+                }
+            ))
+            .accessibilityIdentifier("settings.showInDock")
+
+            loginControl
+        }
+    }
+
+    private func appearanceName(_ appearance: AppSettings.Appearance) -> String {
+        switch appearance {
+        case .system: L10n.text("跟随系统", "System")
+        case .light: L10n.text("浅色", "Light")
+        case .dark: L10n.text("深色", "Dark")
+        }
+    }
+
+    private var loginHelp: String {
+        if launchAtLogin.status == .unavailable {
+            return L10n.text(
+                "将 PromptShelf 放入“应用程序”后，可设置登录时启动。",
+                "Move PromptShelf to Applications to enable Open at Login."
+            )
+        }
+        return L10n.text("登录 macOS 时打开 PromptShelf。", "Open PromptShelf when you log in to macOS.")
     }
 
     @ViewBuilder private var loginControl: some View {
@@ -168,25 +217,28 @@ struct GeneralSettingsView: View {
             }
         )) {
             HStack(spacing: 6) {
-                Text("登录时启动")
+                Text(L10n.text("登录时启动", "Open at Login"))
                 if launchAtLogin.status == .unavailable {
                     Image(systemName: "info.circle")
                         .foregroundStyle(.secondary)
-                        .accessibilityLabel("移至“应用程序”后可开启登录启动")
+                        .accessibilityLabel(loginHelp)
                 } else if launchAtLogin.isUpdating {
-                    ProgressView().controlSize(.small).accessibilityLabel("正在更新登录项")
+                    ProgressView().controlSize(.small)
+                        .accessibilityLabel(L10n.text("正在更新登录项", "Updating login item"))
                 }
             }
         }
         .accessibilityIdentifier("settings.launchAtLogin")
         .disabled(launchAtLogin.status == .unavailable || launchAtLogin.isUpdating)
-        .help(launchAtLogin.status == .unavailable
-              ? "将 PromptShelf 放入“应用程序”后，可设置登录时启动。" : "登录 macOS 时打开 PromptShelf。")
+        .help(loginHelp)
 
         if launchAtLogin.status == .requiresApproval {
-            LabeledContent("等待授权") {
-                Button("打开登录项设置…") { openLoginItemsSettings() }
-                    .help("在系统设置中允许 PromptShelf 登录时启动。")
+            LabeledContent(L10n.text("等待授权", "Approval needed")) {
+                Button(L10n.text("打开登录项设置…", "Open Login Items…")) { openLoginItemsSettings() }
+                    .help(L10n.text(
+                        "在系统设置中允许 PromptShelf 登录时启动。",
+                        "Allow PromptShelf to open at login in System Settings."
+                    ))
             }
         }
     }

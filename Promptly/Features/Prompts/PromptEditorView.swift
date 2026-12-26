@@ -18,7 +18,7 @@ struct PromptEditorView: View {
     @State private var folders: [Folder] = []
     @State private var isLoadingFolders = true
     @State private var showingFolderCreator = false
-    @State private var folderError: String?
+    @State private var folderError: (any Error)?
     @State private var observationGeneration = 0
     @State private var confirmingDiscard = false
     @State private var saveConflict = false
@@ -64,7 +64,7 @@ struct PromptEditorView: View {
                             .help(message)
                             .accessibilityIdentifier("promptEditor.saveError")
                         if saveConflict {
-                            Button("另存为新提示词") { save(asNew: true) }
+                            Button(L10n.text("另存为新提示词", "Save as New Prompt")) { save(asNew: true) }
                                 .accessibilityIdentifier("promptEditor.saveAsNew")
                                 .disabled(!isValid)
                         }
@@ -86,25 +86,29 @@ struct PromptEditorView: View {
         }
         .task(id: observationGeneration) { await observeFolders() }
         .interactiveDismissDisabled(hasChanges || saveState.isSaving)
-        .confirmationDialog("放弃未保存的更改？", isPresented: $confirmingDiscard, titleVisibility: .visible) {
-            Button("放弃更改", role: .destructive) { dismiss() }
-            Button("继续编辑", role: .cancel) { }
+        .confirmationDialog(
+            L10n.text("放弃未保存的更改？", "Discard Unsaved Changes?"),
+            isPresented: $confirmingDiscard,
+            titleVisibility: .visible
+        ) {
+            Button(L10n.text("放弃更改", "Discard Changes"), role: .destructive) { dismiss() }
+            Button(L10n.text("继续编辑", "Keep Editing"), role: .cancel) { }
         } message: {
-            Text("本次编辑的内容将丢失，无法撤销。")
+            Text(L10n.text("本次编辑的内容将丢失，无法撤销。", "Your changes to this prompt will be lost. This cannot be undone."))
         }
     }
 
     private var nameField: some View {
         HStack(alignment: .bottom, spacing: 12) {
             VStack(alignment: .leading, spacing: 8) {
-                Text("名称").font(.callout.weight(.medium))
+                Text(L10n.text("名称", "Name")).font(.callout.weight(.medium))
                 TextField("", text: $name)
                     .textFieldStyle(.roundedBorder)
                     .font(.system(size: 17, weight: .medium))
                     .controlSize(.large)
                     .onSubmit { focusedField = .content }
                     .focused($focusedField, equals: .name)
-                    .accessibilityLabel("名称")
+                    .accessibilityLabel(L10n.text("名称", "Name"))
                     .accessibilityIdentifier("promptEditor.nameField")
             }
             Toggle(isOn: $isFavorite) {
@@ -114,22 +118,25 @@ struct PromptEditorView: View {
             }
             .toggleStyle(.button)
             .buttonStyle(.borderless)
-            .accessibilityLabel("置顶")
-            .accessibilityValue(isFavorite ? "已置顶" : "未置顶")
+            .accessibilityLabel(L10n.text("置顶", "Pin"))
+            .accessibilityValue(isFavorite ? L10n.text("已置顶", "Pinned") : L10n.text("未置顶", "Not pinned"))
             .accessibilityIdentifier("promptEditor.pin")
-            .help(isFavorite ? "取消置顶" : "置顶")
+            .help(isFavorite ? L10n.text("取消置顶", "Unpin") : L10n.text("置顶", "Pin"))
         }
     }
 
     private var bodyField: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("正文").font(.callout.weight(.medium))
+                Text(L10n.text("正文", "Content")).font(.callout.weight(.medium))
                 Spacer()
-                Text("\(content.count.formatted()) 字符")
+                let count = content.count
+                let total = count.formatted(.number.locale(L10n.locale))
+                let characters = count == 1 ? "1 character" : "\(total) characters"
+                Text(L10n.text("\(total) 字符", characters))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
-                    .accessibilityLabel("正文共 \(content.count) 个字符")
+                    .accessibilityLabel(L10n.text("正文共 \(total) 个字符", "\(characters) in the prompt"))
             }
             TextEditor(text: $content)
                 .font(.system(size: 14))
@@ -146,7 +153,7 @@ struct PromptEditorView: View {
                                       lineWidth: focusedField == .content ? 1.5 : 1)
                         .allowsHitTesting(false)
                 }
-                .accessibilityLabel("正文")
+                .accessibilityLabel(L10n.text("正文", "Content"))
                 .accessibilityIdentifier("promptEditor.contentEditor")
         }
     }
@@ -161,16 +168,19 @@ struct PromptEditorView: View {
             )
             if let folderError {
                 HStack(spacing: 8) {
-                    Label("无法读取分类", systemImage: "exclamationmark.circle")
+                    Label(L10n.text("无法读取分类", "Couldn’t Load Folders"), systemImage: "exclamationmark.circle")
                         .foregroundStyle(.red)
-                        .help(folderError)
-                    Button("重试") { observationGeneration += 1 }
+                        .help(folderError.localizedDescription)
+                    Button(L10n.text("重试", "Retry")) { observationGeneration += 1 }
                 }
             } else if missingFolder {
                 HStack(spacing: 8) {
-                    Label("原分类已删除", systemImage: "exclamationmark.circle")
-                        .foregroundStyle(.secondary)
-                    Button("改为未分类") { selectedFolderId = nil }
+                    Label(
+                        L10n.text("原分类已删除", "The original folder was deleted."),
+                        systemImage: "exclamationmark.circle"
+                    )
+                    .foregroundStyle(.secondary)
+                    Button(L10n.text("改为未分类", "Move to Unfiled")) { selectedFolderId = nil }
                 }
             }
             if showingFolderCreator {
@@ -181,19 +191,19 @@ struct PromptEditorView: View {
                 )
             }
             HStack(spacing: 12) {
-                Text("标签").frame(width: 44, alignment: .leading)
+                Text(L10n.text("标签", "Tags")).frame(width: 44, alignment: .leading)
                 TextField("", text: $tagsText)
                     .textFieldStyle(.roundedBorder)
                     .focused($focusedField, equals: .tags)
                     .onSubmit { focusedField = .content }
-                    .accessibilityLabel("标签")
-                    .accessibilityHint("多个标签用逗号分隔")
+                    .accessibilityLabel(L10n.text("标签", "Tags"))
+                    .accessibilityHint(L10n.text("多个标签用逗号分隔", "Separate tags with commas."))
                     .accessibilityIdentifier("promptEditor.tagsField")
                 Image(systemName: "info.circle")
                     .foregroundStyle(.secondary)
-                    .help("多个标签用逗号分隔")
-                    .accessibilityLabel("标签格式")
-                    .accessibilityHint("多个标签用逗号分隔")
+                    .help(L10n.text("多个标签用逗号分隔", "Separate tags with commas."))
+                    .accessibilityLabel(L10n.text("标签格式", "Tag Format"))
+                    .accessibilityHint(L10n.text("多个标签用逗号分隔", "Separate tags with commas."))
             }
             .font(.callout)
         }
@@ -202,18 +212,18 @@ struct PromptEditorView: View {
     private var footer: some View {
         HStack(spacing: 8) {
             if saveState.isSaving {
-                ProgressView().controlSize(.small).accessibilityLabel("保存中")
+                ProgressView().controlSize(.small).accessibilityLabel(L10n.text("保存中", "Saving"))
             }
             Spacer()
-            Button("取消") {
+            Button(L10n.text("取消", "Cancel")) {
                 if hasChanges { confirmingDiscard = true } else { dismiss() }
             }
             .keyboardShortcut(.cancelAction)
             .disabled(saveState.isSaving)
-            Button(isEditing ? "保存" : "创建提示词") { save() }
+            Button(isEditing ? L10n.text("保存", "Save") : L10n.text("创建提示词", "Create Prompt")) { save() }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut("s", modifiers: .command)
-                .help("保存提示词（⌘S）")
+                .help(L10n.text("保存提示词（⌘S）", "Save Prompt (⌘S)"))
                 .accessibilityIdentifier("promptEditor.saveButton")
                 .disabled(!isValid || saveState.isSaving)
         }
@@ -245,7 +255,7 @@ struct PromptEditorView: View {
             }
         } catch is CancellationError { } catch {
             guard !Task.isCancelled else { return }
-            folderError = error.localizedDescription
+            folderError = error
             isLoadingFolders = false
         }
     }
@@ -281,18 +291,20 @@ struct PromptEditorView: View {
 @MainActor
 final class EditorSaveState: ObservableObject {
     @Published private(set) var isSaving = false
-    @Published private(set) var errorMessage: String?
+    @Published private var saveError: (any Error)?
+
+    var errorMessage: String? { saveError?.localizedDescription }
 
     func submit(_ action: () async throws -> Void) async -> Bool {
         guard !isSaving else { return false }
         isSaving = true
-        errorMessage = nil
+        saveError = nil
         defer { isSaving = false }
         do {
             try await action()
             return true
         } catch {
-            errorMessage = error.localizedDescription
+            saveError = error
             return false
         }
     }

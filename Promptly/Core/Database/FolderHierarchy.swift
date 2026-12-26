@@ -7,8 +7,10 @@ enum FolderHierarchyError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .missingParent: "上级分类不存在，请重新选择。"
-        case .cycle: "不能把分类移动到自身或自己的子分类下。"
+        case .missingParent:
+            L10n.text("上级分类不存在，请重新选择。", "The parent folder no longer exists. Choose another folder.")
+        case .cycle:
+            L10n.text("不能把分类移动到自身或自己的子分类下。", "You can’t move a folder into itself or one of its subfolders.")
         }
     }
 }

@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts"
 import type { Draft, Prompt } from "./library"
 
 export type PendingEdit = { edited: Prompt; original: Prompt }
@@ -119,7 +120,7 @@ export class DraftQueue {
     } catch (error) {
       if (this.entries.get(id) !== entry) return
       this.entries.delete(id)
-      this.storage.report(id, (error instanceof Error ? error.message : String(error)) || "写入失败")
+      this.storage.report(id, (error instanceof Error ? error.message : String(error)) || t("写入失败", "Couldn’t save changes"))
     }
   }
 }

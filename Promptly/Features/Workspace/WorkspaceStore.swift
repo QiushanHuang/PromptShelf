@@ -65,9 +65,16 @@ enum WorkspaceStoreError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidRecord: "请检查名称、正文和分类。"
-        case .changedPrompt: "这条提示词已在其他窗口修改。草稿已保留，请核对最新内容后另存为新条目。"
-        case .unsupportedOperation: "当前工作台不支持这项操作。"
+        case .invalidRecord:
+            L10n.text("请检查名称、正文和分类。", "Check the name, content, and folder.")
+        case .changedPrompt:
+            L10n.text(
+                "这条提示词已在其他窗口修改。草稿已保留，请核对最新内容后另存为新条目。",
+                "This prompt changed in another window. Your draft is safe. "
+                    + "Review the latest version, then save your draft as a new prompt."
+            )
+        case .unsupportedOperation:
+            L10n.text("当前工作台不支持这项操作。", "This action is unavailable in the Workbench.")
         }
     }
 }

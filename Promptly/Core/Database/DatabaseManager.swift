@@ -42,27 +42,56 @@ enum DatabaseRestoreError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case let .validationFailed(operation, underlying, cleanupFailures):
-            let cleanup = cleanupFailures.isEmpty
-                ? ""
-                : " Cleanup failures: \(cleanupFailures.joined(separator: "; "))."
-            return "Restore \(operation) failed: \(underlying).\(cleanup)"
+            let task = Self.operationName(operation)
+            let message = L10n.text("\(task)失败。\(underlying)", "Backup \(task) failed. \(underlying)")
+            guard !cleanupFailures.isEmpty else { return message }
+            let details = cleanupFailures.joined(separator: ", ")
+            return message + L10n.text("\n清理临时文件也失败了。\(details)", "\nCleanup also failed. \(details)")
         case let .integrityCheckFailed(results):
-            return "Backup database integrity check failed: \(results.joined(separator: ", "))"
+            let details = results.joined(separator: ", ")
+            return L10n.text("备份数据库未通过完整性检查。\(details)", "Backup integrity check failed. \(details)")
         case let .foreignKeyViolation(count):
-            return "Backup contains \(count) foreign key violation(s)."
+            return L10n.text(
+                "备份中有 \(count) 处外键约束错误。",
+                "The backup contains \(count) foreign key \(count == 1 ? "violation" : "violations")."
+            )
         case let .futureMigrations(migrations):
-            return "Backup was created by a newer Promptly version: \(migrations.joined(separator: ", "))."
+            let details = migrations.joined(separator: ", ")
+            return L10n.text(
+                "此备份由更新版本的 PromptShelf 创建（\(details)）。",
+                "A newer version of PromptShelf created this backup (\(details))."
+            )
         case let .missingRequiredTables(tables):
-            return "Backup is missing required tables: \(tables.joined(separator: ", "))."
+            let details = tables.joined(separator: ", ")
+            return L10n.text("备份缺少必要的数据表（\(details)）。", "Required tables are missing from the backup (\(details)).")
         case let .missingRequiredColumns(table, columns):
-            return "Backup table \(table) is missing columns: \(columns.joined(separator: ", "))."
+            let details = columns.joined(separator: ", ")
+            return L10n.text(
+                "备份中的 \(table) 表缺少必要的列（\(details)）。",
+                "Required columns are missing from the \(table) table in the backup (\(details))."
+            )
         case .invalidFullTextSearch:
-            return "Backup has an invalid prompt search index."
+            return L10n.text("备份中的提示词搜索索引无效。", "The backup has an invalid prompt search index.")
         case let .promotionFailed(underlying, rollbackFailures):
-            let rollback = rollbackFailures.isEmpty ? "" : " Rollback also failed."
-            return "Could not install backup: \(underlying).\(rollback)"
+            let message = L10n.text("无法应用备份。\(underlying)", "Couldn’t install the backup. \(underlying)")
+            guard !rollbackFailures.isEmpty else { return message }
+            let details = rollbackFailures.joined(separator: ", ")
+            return message + L10n.text("\n回滚也失败了。\(details)", "\nRollback also failed. \(details)")
         case let .cleanupFailed(operation, failures):
-            return "Restore \(operation) cleanup failed: \(failures.joined(separator: "; "))."
+            let task = Self.operationName(operation)
+            let details = failures.joined(separator: ", ")
+            return L10n.text("\(task)的清理工作失败。\(details)", "Cleanup for \(task) failed. \(details)")
+        }
+    }
+
+    // Keep operation identifiers stable for diagnostics and translate only the presentation.
+    private static func operationName(_ operation: String) -> String {
+        switch operation {
+        case "copy": L10n.text("复制备份", "copy")
+        case "validation": L10n.text("验证备份", "validation")
+        case "staging": L10n.text("准备恢复文件", "staging")
+        case "pending journal": L10n.text("待恢复数据库日志", "the pending restore journal")
+        default: operation
         }
     }
 }

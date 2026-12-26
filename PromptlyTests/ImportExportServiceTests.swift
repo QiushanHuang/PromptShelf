@@ -61,12 +61,12 @@ final class ImportExportServiceTests: XCTestCase {
 
         let markdown = try await sut.exportMarkdown()
 
-        XCTAssertTrue(markdown.contains("# Promptly Export"))
+        XCTAssertTrue(markdown.contains(L10n.isEnglish ? "# PromptShelf Export" : "# PromptShelf 提示词"))
         XCTAssertTrue(markdown.contains("## Root"))
         XCTAssertTrue(markdown.contains("### In Root"))
         XCTAssertTrue(markdown.contains("### Child"))
         XCTAssertTrue(markdown.contains("#### In Child"))
-        XCTAssertTrue(markdown.contains("## Uncategorized"))
+        XCTAssertTrue(markdown.contains(L10n.isEnglish ? "## Unfiled" : "## 未分类"))
         XCTAssertTrue(markdown.contains("```\nRoot content\n```"))
         XCTAssertTrue(markdown.contains("```\nChild content\n```"))
     }

@@ -2,8 +2,12 @@ import Foundation
 import GRDB
 import OSLog
 
-enum PromptRepositoryError: Error, Equatable {
+enum PromptRepositoryError: LocalizedError, Equatable {
     case notFound(id: String)
+
+    var errorDescription: String? {
+        L10n.text("找不到此条目，可能已被删除。", "This item couldn’t be found. It may have been deleted.")
+    }
 }
 
 @MainActor
@@ -179,7 +183,7 @@ final class PromptRepository: ObservableObject {
     func duplicate(_ prompt: Prompt) async throws -> Prompt {
         try await dbWriter.write { db in
             var copy = Prompt(
-                name: "\(prompt.name) (Copy)",
+                name: prompt.name + L10n.text("（副本）", " (Copy)"),
                 content: prompt.content,
                 folderId: prompt.folderId,
                 tags: prompt.tags

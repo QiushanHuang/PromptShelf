@@ -28,6 +28,8 @@ final class ImportExportService {
 
     enum ImportError: LocalizedError, Equatable {
         case unsupportedSchemaVersion(Int)
+        case unsupportedFileType
+        case invalidTextEncoding
         case csvInvalidUTF8
         case csvMalformed(record: Int)
         case csvShortRow(record: Int, expected: Int, actual: Int)
@@ -37,17 +39,31 @@ final class ImportExportService {
         var errorDescription: String? {
             switch self {
             case let .unsupportedSchemaVersion(version):
-                return "Unsupported export schema version: \(version)"
+                L10n.text("不支持此导出文件的格式版本（\(version)）。", "Unsupported export format version \(version).")
+            case .unsupportedFileType:
+                L10n.text("不支持此文件类型。", "This file type isn’t supported.")
+            case .invalidTextEncoding:
+                L10n.text("请使用 UTF-8 编码的文件。", "Use a UTF-8 encoded file.")
             case .csvInvalidUTF8:
-                return "The CSV file is not valid UTF-8."
+                L10n.text("请使用 UTF-8 编码的 CSV 文件。", "Use a UTF-8 encoded CSV file.")
             case let .csvMalformed(record):
-                return "Malformed CSV quoting in record \(record)."
+                L10n.text("CSV 第 \(record) 条记录的引号格式有误。", "Invalid quoting in CSV record \(record).")
             case let .csvShortRow(record, expected, actual):
-                return "CSV record \(record) has \(actual) fields; expected at least \(expected)."
+                L10n.text(
+                    "CSV 第 \(record) 条记录有 \(actual) 个字段，至少需要 \(expected) 个。",
+                    "CSV record \(record) has \(actual) \(actual == 1 ? "field" : "fields"). "
+                        + "At least \(expected) are required."
+                )
             case let .csvMissingRequiredHeader(name, record):
-                return "CSV record \(record) is missing the required '\(name)' header."
+                L10n.text(
+                    "CSV 第 \(record) 条记录缺少必填列“\(name)”的列名。",
+                    "CSV record \(record) is missing the required “\(name)” header."
+                )
             case let .csvEmptyRequiredValue(name, record):
-                return "CSV record \(record) has an empty required '\(name)' value."
+                L10n.text(
+                    "CSV 第 \(record) 条记录的必填字段“\(name)”为空。",
+                    "The required “\(name)” field in CSV record \(record) is empty."
+                )
             }
         }
     }
@@ -85,8 +101,9 @@ final class ImportExportService {
             return (folders, prompts)
         }
 
-        var markdown = "# Promptly Export\n\n"
-        markdown += "_Exported on \(ISO8601DateFormatter().string(from: Date()))_\n\n"
+        let exported = ISO8601DateFormatter().string(from: Date())
+        var markdown = L10n.text("# PromptShelf 提示词\n\n", "# PromptShelf Export\n\n")
+        markdown += L10n.text("_导出于 \(exported)_\n\n", "_Exported on \(exported)_\n\n")
 
         let foldersByParent = Dictionary(grouping: folders, by: { $0.parentId })
         let promptsByFolder = Dictionary(grouping: prompts, by: { $0.folderId })
@@ -121,7 +138,7 @@ final class ImportExportService {
 
         let uncategorized = promptsByFolder[nil] ?? []
         if !uncategorized.isEmpty {
-            markdown += "## Uncategorized\n\n"
+            markdown += L10n.text("## 未分类\n\n", "## Unfiled\n\n")
             appendPrompts(uncategorized, headingLevel: 3)
         }
 

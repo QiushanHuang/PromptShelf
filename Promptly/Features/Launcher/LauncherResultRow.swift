@@ -36,9 +36,9 @@ struct LauncherResultRow: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier(identifier)
         .accessibilityLabel(result.prompt.name)
-        .accessibilityValue(result.prompt.isFavorite ? "置顶" : "")
+        .accessibilityValue(result.prompt.isFavorite ? L10n.text("置顶", "Pinned") : "")
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-        .accessibilityAction(named: "复制提示词") {
+        .accessibilityAction(named: L10n.text("复制提示词", "Copy Prompt")) {
             if canCopy { onCopy() }
         }
         .overlay(alignment: .trailing) { accessory.padding(.trailing, 4) }
@@ -58,8 +58,8 @@ struct LauncherResultRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("\(identifier).copy")
-            .accessibilityLabel("复制“\(result.prompt.name)”")
-            .help("复制“\(result.prompt.name)”")
+            .accessibilityLabel(L10n.text("复制“\(result.prompt.name)”", "Copy “\(result.prompt.name)”"))
+            .help(L10n.text("复制“\(result.prompt.name)”", "Copy “\(result.prompt.name)”"))
             .transition(.opacity)
         } else if result.prompt.isFavorite {
             Image(systemName: "pin.fill")
@@ -96,7 +96,7 @@ struct LauncherTopicFilter: View {
     var body: some View {
         Button(action: remove) {
             HStack(spacing: 4) {
-                Text(title).lineLimit(1)
+                Text(verbatim: title).lineLimit(1)
                 Image(systemName: "xmark").font(.caption2)
             }
             .font(.caption)
@@ -105,7 +105,42 @@ struct LauncherTopicFilter: View {
             .background(.primary.opacity(0.06), in: Capsule())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("移除筛选“\(title)”")
+        .accessibilityLabel(L10n.text("移除筛选“\(title)”", "Remove filter “\(title)”"))
         .accessibilityIdentifier("launcher.clearTopic")
+    }
+}
+
+extension PromptScope {
+    var accessibilityTitle: String {
+        switch self {
+        case .all: L10n.text("全部提示词", "All Prompts")
+        case .pinned: L10n.text("置顶提示词", "Pinned Prompts")
+        case .recent: L10n.text("最近使用", "Recent Prompts")
+        }
+    }
+
+    static func countLabel(_ count: Int) -> String {
+        let total = count.formatted(.number.locale(L10n.locale))
+        return L10n.text("\(total) 条提示词", count == 1 ? "1 prompt" : "\(total) prompts")
+    }
+}
+
+extension View {
+    @MainActor
+    func shelfPasteAlert(for model: LauncherViewModel) -> some View {
+        alert(L10n.text("提示词已复制", "Prompt Copied"), isPresented: Binding(
+            get: { model.pasteFallbackError != nil },
+            set: { if !$0 { model.dismissPasteFallback() } }
+        )) {
+            Button(L10n.text("打开辅助功能设置", "Open Accessibility Settings")) {
+                AccessibilityService.shared.openAccessibilitySettings()
+            }
+            Button(L10n.text("手动粘贴", "Paste Manually"), role: .cancel) { model.dismissPasteFallback() }
+        } message: {
+            Text(L10n.text(
+                "自动粘贴需要辅助功能权限。你也可以返回原应用，按 ⌘V 粘贴。",
+                "Auto-paste requires Accessibility access. You can also return to the previous app and press ⌘V."
+            ))
+        }
     }
 }

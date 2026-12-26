@@ -22,10 +22,10 @@ struct MenuBarHistoryRow: View {
         Button(action: onCopy) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(name)
+                    Text(verbatim: name)
                         .font(.body)
                         .lineLimit(1)
-                    Text(content)
+                    Text(verbatim: content)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -42,7 +42,7 @@ struct MenuBarHistoryRow: View {
         }
         .accessibilityIdentifier("menu.promptRow")
         .accessibilityLabel(name)
-        .accessibilityValue(isCopied ? "Copied" : "Ready to copy")
+        .accessibilityValue(isCopied ? L10n.text("已复制", "Copied") : L10n.text("可复制", "Ready to copy"))
         .buttonStyle(.plain)
         .padding(.vertical, 2)
         .draggable(id)
@@ -83,10 +83,10 @@ struct MenuBarPromptRow<MenuContent: View>: View {
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     } else {
-                        Text(prompt.name)
+                        Text(verbatim: prompt.name)
                             .font(.body)
                             .lineLimit(1)
-                        Text(prompt.content)
+                        Text(verbatim: prompt.content)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -104,7 +104,7 @@ struct MenuBarPromptRow<MenuContent: View>: View {
         }
         .accessibilityIdentifier("menu.promptRow")
         .accessibilityLabel(prompt.name)
-        .accessibilityValue(isCopied ? "Copied" : "Ready to copy")
+        .accessibilityValue(isCopied ? L10n.text("已复制", "Copied") : L10n.text("可复制", "Ready to copy"))
         .buttonStyle(.plain)
         .padding(.vertical, 2)
         .draggable(prompt.id)

@@ -14,9 +14,21 @@ enum WorkspaceMoveError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidBatch: "请选择要移动的提示词和目标分类。"
-        case .missingFolder: "目标分类已不存在。请重新选择。"
-        case .staleSelection: "选中的提示词已被移动、删除或有未保存草稿。本次未移动任何条目。"
+        case .invalidBatch:
+            L10n.text(
+                "请选择要移动的提示词和目标分类。",
+                "Select the prompts to move and choose a destination folder."
+            )
+        case .missingFolder:
+            L10n.text(
+                "目标分类已不存在。请重新选择。",
+                "The destination folder no longer exists. Choose another folder."
+            )
+        case .staleSelection:
+            L10n.text(
+                "选中的提示词已被移动、删除或有未保存草稿。本次未移动任何条目。",
+                "A selected prompt was moved or deleted, or has an unsaved draft. No items were moved."
+            )
         }
     }
 }

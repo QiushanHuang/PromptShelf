@@ -12,14 +12,17 @@ struct NotchShelfControls: View {
             HStack(spacing: 5) {
                 HStack(spacing: 2) {
                     ForEach(navigation.roots) { folder in
-                        rootButton(title: folder.name, id: folder.id)
+                        let title = NotchNavigation.displayTitle(for: folder)
+                        rootButton(title: NotchNavigation.shortTitle(for: folder), id: folder.id)
+                            .accessibilityLabel(title)
+                            .help(title)
                     }
-                    rootButton(title: "全库", id: nil)
+                    rootButton(title: L10n.text("全库", "All"), id: nil)
                 }
                 .padding(2)
                 .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 9))
                 .accessibilityElement(children: .contain)
-                .accessibilityLabel("提示词范围")
+                .accessibilityLabel(L10n.text("提示词范围", "Prompt Scope"))
                 .accessibilityIdentifier("notch.scope")
                 Spacer(minLength: 0)
                 scopeButton(.pinned)
@@ -47,11 +50,11 @@ struct NotchShelfControls: View {
             model.selectNotchRoot(id)
             focus()
         } label: {
-            Text(title)
+            Text(verbatim: title)
                 .font(.system(size: 12, weight: active ? .semibold : .medium))
                 .lineLimit(1)
                 .foregroundStyle(active ? .white : .white.opacity(0.72))
-                .padding(.horizontal, 13)
+                .padding(.horizontal, L10n.isEnglish ? 10 : 13)
                 .frame(height: 26)
                 .background(.white.opacity(active ? 0.15 : 0), in: RoundedRectangle(cornerRadius: 7))
                 .contentShape(Rectangle())
@@ -76,7 +79,7 @@ struct NotchShelfControls: View {
         .accessibilityLabel(scope.title)
         .accessibilityAddTraits(active ? .isSelected : [])
         .accessibilityIdentifier("notch.scope.\(scope.rawValue)")
-        .help(active ? "取消筛选" : "只看\(scope.title)")
+        .help(active ? L10n.text("取消筛选", "Clear Filter") : scope.filterHelp)
     }
 
     private var topics: some View {
@@ -94,21 +97,21 @@ struct NotchShelfControls: View {
         }
         .frame(height: 24)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("按用途筛选")
+        .accessibilityLabel(L10n.text("按用途筛选", "Filter by Topic"))
     }
 
     private func topicButton(_ topic: NotchTopic?) -> some View {
         let active = topic?.id == navigation.topicID
-        let title = topic?.title ?? "全部"
+        let title = topic?.displayTitle ?? L10n.text("全部", "All")
         return Button {
             model.selectNotchTopic(active ? nil : topic?.id)
             focus()
         } label: {
-            Text(topic?.shortTitle ?? title)
+            Text(verbatim: topic?.shortTitle ?? title)
                 .font(.system(size: 12, weight: active ? .semibold : .regular))
                 .lineLimit(1)
                 .foregroundStyle(active ? accent : .white.opacity(0.76))
-                .padding(.horizontal, 10)
+                .padding(.horizontal, L10n.isEnglish ? 7 : 10)
                 .frame(height: 24)
                 .background(accent.opacity(active ? 0.15 : 0), in: Capsule())
                 .contentShape(Rectangle())
@@ -137,7 +140,7 @@ struct NotchResultRow: View {
     var body: some View {
         let prompt = result.prompt
         let tags = prompt.tags
-        let english = tags.contains("英文")
+        let english = tags.contains { $0 == "英文" || $0 == "English" }
         let code = tags.first.flatMap { $0.range(of: "^[A-Z][0-9]+$", options: .regularExpression) == nil ? nil : $0 }
         return HStack(spacing: 4) {
             Button(action: select) {
@@ -150,8 +153,8 @@ struct NotchResultRow: View {
                         .foregroundStyle(Color.white.opacity(selected ? 1 : 0.9))
                         .lineLimit(1)
                     Spacer(minLength: 0)
-                    if let code { Text(code) }
-                    if english { Text("EN").foregroundStyle(accent) }
+                    if let code { Text(verbatim: code) }
+                    if english { Text(verbatim: "EN").foregroundStyle(accent) }
                 }
                 .font(.system(size: 10.5, weight: .medium, design: .monospaced))
                 .foregroundStyle(Color.white.opacity(0.66))
@@ -161,10 +164,13 @@ struct NotchResultRow: View {
             }
             .accessibilityIdentifier(identifier)
             .accessibilityLabel(prompt.name)
-            .accessibilityValue([prompt.isFavorite ? "置顶" : nil, english ? "英文正文" : nil, code]
-                .compactMap { $0 }.joined(separator: "，"))
+            .accessibilityValue([
+                prompt.isFavorite ? L10n.text("置顶", "Pinned") : nil,
+                english ? L10n.text("英文正文", "English content") : nil,
+                code
+            ].compactMap { $0 }.joined(separator: L10n.text("，", ", ")))
             .accessibilityAddTraits(selected ? [.isSelected] : [])
-            .accessibilityAction(named: "复制提示词") { if enabled { copy() } }
+            .accessibilityAction(named: L10n.text("复制提示词", "Copy Prompt")) { if enabled { copy() } }
             .accessibilityHint(LauncherResultRow.excerpt(from: prompt.content, query: query))
             copyButton
         }
@@ -190,8 +196,18 @@ struct NotchResultRow: View {
         }
         .padding(.trailing, 3)
         .disabled(!enabled)
-        .help(index < 5 ? "复制（⌘\(index + 1)）" : "复制")
-        .accessibilityLabel("复制“\(result.prompt.name)”")
+        .help(index < 5 ? L10n.text("复制（⌘\(index + 1)）", "Copy (⌘\(index + 1))") : L10n.text("复制", "Copy"))
+        .accessibilityLabel(L10n.text("复制“\(result.prompt.name)”", "Copy “\(result.prompt.name)”"))
         .accessibilityIdentifier(identifier + ".copy")
+    }
+}
+
+private extension PromptScope {
+    var filterHelp: String {
+        switch self {
+        case .all: L10n.text("查看全部", "Show All")
+        case .pinned: L10n.text("只看置顶", "Show Pinned Prompts Only")
+        case .recent: L10n.text("只看最近使用", "Show Recent Prompts Only")
+        }
     }
 }

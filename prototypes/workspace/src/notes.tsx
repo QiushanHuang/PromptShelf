@@ -1,3 +1,5 @@
+import { t } from "./i18n.ts"
+import { useLanguage } from "./use-language.ts"
 import { Component, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
 import { Braces, Check, Columns3, Copy, FolderClosed, PanelRightOpen, Pin, Rows3, Save } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -14,11 +16,11 @@ export type LibraryMode = "split" | "notes"
 export type NoteJump = { id: string; focusTitle: boolean }
 
 export function ViewSwitcher({ mode, change }: { mode: LibraryMode; change: (mode: LibraryMode) => void }) {
-  return <div className="library-switch" role="group" aria-label="提示词展示方式">
-    <Button variant="ghost" size="sm" aria-pressed={mode === "split"} aria-label="分栏编辑"
-      title="分栏编辑" onClick={() => change("split")}><Columns3 /><span>分栏</span></Button>
-    <Button variant="ghost" size="sm" aria-pressed={mode === "notes"} aria-label="连续浏览"
-      title="连续浏览" onClick={() => change("notes")}><Rows3 /><span>浏览</span></Button>
+  return <div className="library-switch" role="group" aria-label={t("提示词展示方式", "Prompt view")}>
+    <Button variant="ghost" size="sm" aria-pressed={mode === "split"} aria-label={t("分栏编辑", "Split View")}
+      title={t("分栏编辑", "Split View")} onClick={() => change("split")}><Columns3 /><span>{t("分栏", "Split")}</span></Button>
+    <Button variant="ghost" size="sm" aria-pressed={mode === "notes"} aria-label={t("连续浏览", "Browse")}
+      title={t("连续浏览", "Browse")} onClick={() => change("notes")}><Rows3 /><span>{t("浏览", "Browse")}</span></Button>
   </div>
 }
 
@@ -52,6 +54,7 @@ export function NotesView({ items, folders, currentFolder, drafts, checkpoint, s
   const scroll = useRef<HTMLDivElement>(null)
   const [viewport] = useState(() => typeof IntersectionObserver === "function" ? new NoteViewport() : null)
   const pathFor = useMemo(() => notePaths(folders), [folders])
+  const folderNames = useMemo(() => new Map(folders.map(row => [row.id, row.name])), [folders])
   // Each keystroke should only render its own note, even with a full library.
   const current = useRef(actions)
   useLayoutEffect(() => { current.current = actions })
@@ -64,9 +67,9 @@ export function NotesView({ items, folders, currentFolder, drafts, checkpoint, s
     pin: (item) => current.current.pin(item),
     open: (item) => current.current.open(item),
   }), [])
-  return <section className="notes-pane" aria-label="连续浏览提示词">
+  return <section className="notes-pane" aria-label={t("连续浏览提示词", "Browse prompts")}>
     {header && <div className="notes-toolbar">{header}</div>}
-    <div className="notes-scroll" ref={scroll} tabIndex={0} aria-label="提示词全文">
+    <div className="notes-scroll" ref={scroll} tabIndex={0} aria-label={t("提示词全文", "Full prompt text")}>
       {items.length === 0 ? empty : <div className="notes-stack" style={{
         "--note-size": `${(Number(preferences.font) - 1) / 16}rem`,
         "--note-leading": preferences.spacious ? 1.55 : 1.4,
@@ -76,7 +79,8 @@ export function NotesView({ items, folders, currentFolder, drafts, checkpoint, s
           return <Note key={item.id} item={item} draft={drafts[item.id]}
             selected={selection === item.id} status={checkpoint[item.id]} busy={busy}
             watch={index < initialCards || jump?.id === item.id ? undefined : viewport?.watch}
-            path={currentFolder && currentFolder === folder ? "" : pathFor(folder)} {...handlers} />
+            path={currentFolder && currentFolder === folder ? "" : pathFor(folder)}
+            leaf={folderNames.get(folder)} {...handlers} />
         })}
       </div>}
     </div>
@@ -136,14 +140,15 @@ class ReadingPosition extends Component<PositionProps, object, Anchor> {
 }
 
 type NoteProps = Actions & {
-  item: Prompt; draft?: Draft; path: string; selected: boolean; status?: string; busy: boolean
+  item: Prompt; draft?: Draft; path: string; leaf?: string; selected: boolean; status?: string; busy: boolean
   watch?: NoteViewport["watch"]
 }
 
-const Note = memo(function Note({ item, draft, path, selected, status, busy, select, edit, onComposition,
+const Note = memo(function Note({ item, draft, path, leaf, selected, status, busy, select, edit, onComposition,
   save, copy, pin, open, watch }: NoteProps) {
+  const locale = useLanguage()
   const entry = draft ?? item
-  const title = entry.title.trim() || "未命名提示词"
+  const title = entry.title.trim() || t("未命名提示词", "Untitled Prompt")
   const bodyRef = useRef<HTMLTextAreaElement>(null)
   const titleRef = useRef<HTMLTextAreaElement>(null)
   const [near, setNear] = useState(false)
@@ -170,7 +175,7 @@ const Note = memo(function Note({ item, draft, path, selected, status, busy, sel
   const recovered = Boolean(draft && status === "saved" && entry.title.trim() && entry.body.trim())
   const tags = entry.tags.split(/[,，]/).map((part) => part.trim()).filter(Boolean)
   const code = /^[a-z]+[0-9]+$/i.test(tags[0]) ? tags[0] : ""
-  const label = tags.includes("英文") ? [code, "英文"].filter(Boolean).join(" · ")
+  const label = tags.some(tag => tag === "英文" || tag === "English") ? [code, t("英文", "English")].filter(Boolean).join(" · ")
     : tags.slice(0, code ? 2 : 1).join(" · ")
   // Both fields share one composition session. WebKit may omit compositionend
   // when the user changes views or removes the focused note from the results.
@@ -228,43 +233,43 @@ const Note = memo(function Note({ item, draft, path, selected, status, busy, sel
       bodyRef.current?.focus({ preventScroll: true })
     }}>
     <div className="note-header">
-      {live ? <GrowingText title value={entry.title} inputRef={titleRef} label={`标题 · ${title}`} readOnly={busy}
+      {live ? <GrowingText title value={entry.title} inputRef={titleRef} label={t(`标题 · ${title}`, `Name · ${title}`)} readOnly={busy}
         change={(value) => edit(item, { ...entry, title: value })} enter={() => bodyRef.current?.focus()} />
         : <h2 className="note-title note-static">{title}</h2>}
       {(path || label) && <div className="note-meta">
         {path && <span className="note-folder" data-static={live ? undefined : true} title={path}>
-          {live && <FolderClosed aria-hidden />}<span>{path}</span>
+          {live && <FolderClosed aria-hidden />}<span>{locale === "en" && leaf ? leaf : path}</span>
         </span>}
-        {label && <span className="note-tags" title={tags.join("、")}>{label}</span>}
+        {label && <span className="note-tags" title={tags.join(t("、", ", "))}>{label}</span>}
       </div>}
       {!live ? <div aria-hidden="true" className="note-actions note-reserved">
         <span className="note-status" />{fields.length>0 && <span className="w-8" />}<span className="note-copy" />
       </div> : <div className="note-actions">
         <span className="note-status" role={selected && !recovered ? "status" : undefined}>
-          {recovered ? <Button size="icon-sm" variant="ghost" disabled={busy} title="保存草稿到提示词库"
-            aria-label={`保存草稿「${title}」到提示词库`} onClick={() => save(item)}><Save /></Button>
-            : draft && !error && (saving ? "保存中" : <span title="补全标题和正文后自动保存">草稿</span>)}
+          {recovered ? <Button size="icon-sm" variant="ghost" disabled={busy} title={t("保存草稿到提示词库", "Save Draft to Library")}
+            aria-label={t(`保存草稿「${title}」到提示词库`, `Save the draft of “${title}” to the library`)} onClick={() => save(item)}><Save /></Button>
+            : draft && !error && (saving ? t("保存中", "Saving") : <span title={t("补全标题和正文后自动保存", "Add a name and text to save automatically")}>{t("草稿", "Draft")}</span>)}
         </span>
-        {fields.length > 0 && <Button size="icon-sm" variant="ghost" title="填写变量"
-          aria-label={`填写「${title}」的变量`} onClick={() => { select(item); setFilling(true) }}><Braces /></Button>}
-        {item.title && <Button size="icon-sm" variant="ghost" aria-label={`${item.pinned ? "取消置顶" : "置顶"}「${title}」`}
-          title={item.pinned ? "取消置顶" : "置顶"} aria-pressed={item.pinned}
+        {fields.length > 0 && <Button size="icon-sm" variant="ghost" title={t("填写变量", "Fill Variables")}
+          aria-label={t(`填写「${title}」的变量`, `Fill variables in “${title}”`)} onClick={() => { select(item); setFilling(true) }}><Braces /></Button>}
+        {item.title && <Button size="icon-sm" variant="ghost" aria-label={item.pinned ? t(`取消置顶「${title}」`, `Unpin “${title}”`) : t(`置顶「${title}」`, `Pin “${title}”`)}
+          title={item.pinned ? t("取消置顶", "Unpin") : t("置顶", "Pin")} aria-pressed={item.pinned}
           disabled={busy} onClick={() => { select(item); pin(item) }}><Pin fill={item.pinned ? "currentColor" : "none"} /></Button>}
-        <Button size="icon-sm" variant="ghost" title="在分栏中编辑" aria-label={`在分栏中编辑「${title}」`}
+        <Button size="icon-sm" variant="ghost" title={t("在分栏中编辑", "Edit in Split View")} aria-label={t(`在分栏中编辑「${title}」`, `Edit “${title}” in Split View`)}
           onClick={() => open(item)}><PanelRightOpen /></Button>
-        <Button className="note-copy" size="sm" variant="outline" disabled={!entry.body.trim()} title="复制正文 ⌘↵"
-          aria-label={`复制「${title}」的全文`} onClick={async () => {
+        <Button className="note-copy" size="sm" variant="outline" disabled={!entry.body.trim()} title={t("复制正文 ⌘↵", "Copy Text ⌘↵")}
+          aria-label={t(`复制「${title}」的全文`, `Copy full text of “${title}”`)} onClick={async () => {
             select(item)
             setCopied(await copy(entry.body, item.title ? item.id : undefined))
-          }}>{copied ? <Check /> : <Copy />}<span>{copied ? "已复制" : "复制"}</span></Button>
+          }}>{copied ? <Check /> : <Copy />}<span>{copied ? t("已复制", "Copied") : t("复制", "Copy")}</span></Button>
       </div>}
     </div>
     {error && <div className="note-error" role="alert">
-      <span>自动保存失败 · {error}</span>
+      <span>{t("自动保存失败", "Autosave failed")} · {error}</span>
       <Button size="sm" variant="outline" disabled={busy}
-        aria-label={`重试保存「${title}」`} onClick={() => save(item)}>重试</Button>
+        aria-label={t(`重试保存「${title}」`, `Retry saving “${title}”`)} onClick={() => save(item)}>{t("重试", "Retry")}</Button>
     </div>}
-    {live ? <GrowingText value={entry.body} label={`正文 · ${title}`} readOnly={busy} inputRef={bodyRef}
+    {live ? <GrowingText value={entry.body} label={t(`正文 · ${title}`, `Text · ${title}`)} readOnly={busy} inputRef={bodyRef}
       change={(value) => edit(item, { ...entry, body: value })} />
       : <p className="note-body note-static">{entry.body}</p>}
     {filling && <FillDialog fields={fields} body={entry.body} close={() => setFilling(false)}
@@ -289,7 +294,7 @@ function GrowingText({ title, inputRef, value, label, readOnly, change, enter }:
   return <div className={title ? "note-field note-title" : "note-field note-body"}>
     {!growsNatively && <div aria-hidden="true">{displayed + "\u200b"}</div>}
     <textarea rows={1} aria-label={label} spellCheck={false} readOnly={readOnly} ref={inputRef}
-      placeholder={title ? "提示词名称" : "写下你的提示词…"} value={displayed} onBlur={() => setRawTitle(undefined)}
+      placeholder={title ? t("提示词名称", "Prompt name") : t("写下你的提示词…", "Write your prompt…")} value={displayed} onBlur={() => setRawTitle(undefined)}
       onKeyDown={(event) => {
         if (event.key === "Enter" && enter && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
           event.preventDefault()

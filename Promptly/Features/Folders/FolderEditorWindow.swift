@@ -9,7 +9,7 @@ struct FolderEditorWindow: View {
     @State private var availableFolders: [Folder] = []
     @State private var loadedFolder: Folder?
     @State private var isLoading = false
-    @State private var errorMessage: String?
+    @State private var loadError: (any Error)?
 
     private var resolvedRoute: FolderEditorRoute {
         route ?? .new
@@ -26,9 +26,10 @@ struct FolderEditorWindow: View {
             case .new, .newInFolder:
                 if isLoading {
                     ProgressView()
+                        .accessibilityLabel(L10n.text("正在读取分类", "Loading folders"))
                         .padding(20)
-                } else if let errorMessage {
-                    errorView(message: errorMessage)
+                } else if let loadError {
+                    errorView(message: loadError.localizedDescription)
                 } else {
                     FolderEditorView(
                         folderRepo: appState.folderRepo,
@@ -41,7 +42,10 @@ struct FolderEditorWindow: View {
             case .edit:
                 if isLoading {
                     ProgressView()
+                        .accessibilityLabel(L10n.text("正在读取分类", "Loading folders"))
                         .padding(20)
+                } else if let loadError {
+                    errorView(message: loadError.localizedDescription)
                 } else if let loadedFolder {
                     FolderEditorView(
                         folderRepo: appState.folderRepo,
@@ -60,9 +64,9 @@ struct FolderEditorWindow: View {
 
     private var missingFolderView: some View {
         VStack(spacing: 8) {
-            Text("找不到分类")
+            Text(L10n.text("找不到分类", "Folder Not Found"))
                 .font(.headline)
-            Text(errorMessage ?? "此分类可能已被删除。")
+            Text(L10n.text("此分类已不存在。", "This folder no longer exists."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -72,7 +76,7 @@ struct FolderEditorWindow: View {
 
     private func errorView(message: String) -> some View {
         VStack(spacing: 8) {
-            Text("无法读取分类")
+            Text(L10n.text("无法读取分类", "Couldn’t Load Folders"))
                 .font(.headline)
             Text(message)
                 .font(.caption)
@@ -86,7 +90,7 @@ struct FolderEditorWindow: View {
     private func load(for route: FolderEditorRoute) async {
         NSApp.activate(ignoringOtherApps: true)
 
-        errorMessage = nil
+        loadError = nil
         isLoading = true
         defer { isLoading = false }
 
@@ -98,12 +102,9 @@ struct FolderEditorWindow: View {
                 loadedFolder = nil
             case let .edit(folderId):
                 loadedFolder = try await appState.folderRepo.fetch(id: folderId)
-                if loadedFolder == nil {
-                    errorMessage = "此分类已不存在。"
-                }
             }
         } catch {
-            errorMessage = error.localizedDescription
+            loadError = error
         }
     }
 }

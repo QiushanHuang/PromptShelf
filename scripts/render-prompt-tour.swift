@@ -134,7 +134,7 @@ private func landscape() {
         if abs(x - light.x) < 52 && abs(y - light.y) < 53 { continue }
         dot(p(x, y), noise() * 1.15 + 0.45, white, 0.36 + noise() * 0.56)
     }
-    for (x, y) in [(403, 57), (1055, 39), (1385, 94), (339, 209), (1137, 66)] {
+    for (x, y) in [(403, 57), (1055, 39), (1385, 94), (407, 225), (1137, 66)] {
         let a = CGFloat(x)
         let b = CGFloat(y)
         line([p(a - 3, b), p(a + 3, b)], 0xCCFAE9, 1.6, 0.87)
@@ -248,14 +248,24 @@ private struct Library: Decodable { let prompts: [Example] }
 private struct Tour {
     let logo: NSImage
     let prompts: [Example]
+    let english: Bool
+    private func tr(_ zh: String, _ en: String) -> String { english ? en : zh }
 
     func heading(_ t: CGFloat) {
-        let words = [
-            ("Hover to read", "悬停预览全文"),
-            ("Search & copy", "输入 U3，回车复制"),
-            ("Edit in place", "原地编辑，自动保存"),
-            ("Tune motion", "调整速度与回弹"),
-        ]
+        let words =
+            english
+            ? [
+                ("Hover to read", "Preview the full prompt"),
+                ("Search & copy", "Type U3, then press Return"),
+                ("Edit in place", "Changes save as you type"),
+                ("Tune motion", "Adjust speed and bounce"),
+            ]
+            : [
+                ("悬停预览", "停在标题上查看全文"),
+                ("搜索复制", "输入 U3，回车复制"),
+                ("原地编辑", "边写边存，保留模板"),
+                ("调整动效", "自定义速度与回弹"),
+            ]
         let weights = [
             1 - ease(t, 78, 94) + ease(t, 357, 374), between(t, 78, 94, 175, 192),
             between(t, 175, 192, 267, 284), between(t, 267, 284, 357, 374),
@@ -271,7 +281,9 @@ private struct Tour {
             let reveal = max(0, 2 * w - 1)
             group(reveal, y: (arriving ? 1 : -1) * (1 - reveal) * 14) {
                 label(words[i].0, 51, 142, 53, .bold, white, track: -1.6, maxWidth: 390)
-                label(words[i].1, 54, 204, 28, .medium, 0xACEDDB, track: 0.6, maxWidth: 375)
+                label(
+                    words[i].1, 54, 204, english ? 25 : 28, .medium, 0xACEDDB, track: english ? -0.25 : 0.6,
+                    maxWidth: 375)
             }
             let frame = box(55 + CGFloat(i) * 49, 260, 39, 6)
             plate(frame, 3, white, 0.22)
@@ -354,7 +366,9 @@ private struct Tour {
         stroke(rounded(box(29, 36, 311, 42), 12), mint, 2.1, focus)
         lens(51, 57, muted)
         let query = (t >= 103 && t < 182) ? (t < 110 ? "U" : "U3") : ""
-        label(query.isEmpty ? "搜索提示词" : query, 73, 57, 21, .medium, query.isEmpty ? muted : white)
+        label(
+            query.isEmpty ? tr("搜索提示词", "Search prompts") : query, 73, 57, 21, .medium,
+            query.isEmpty ? muted : white)
         if focus > 0.5 && (t < 114 || (t < 139 && t > 126)) {
             plate(box(query.isEmpty ? 71 : (query == "U" ? 89 : 103), 45, 2, 24), 1, mint)
         }
@@ -367,20 +381,20 @@ private struct Tour {
         line([p(474, 48), p(456, 66)], muted, 2.3)
         plate(box(29, 88, 280, 36), 10, white, 0.065)
         plate(box(32, 91, 106, 30), 8, white, 0.17)
-        label("常用指令", 85, 106, 20, .semibold, white, 0.5)
-        label("项目工作流", 197, 106, 19, .medium, muted, 0.5)
-        label("全库", 281, 106, 19, .medium, muted, 0.5)
+        label(tr("常用指令", "Common"), 85, 106, 20, .semibold, white, 0.5)
+        label(tr("项目工作流", "Workflows"), 197, 106, 19, .medium, muted, 0.5)
+        label(tr("全库", "All"), 281, 106, 19, .medium, muted, 0.5)
         pin(333, 106, muted)
         stroke(Path(ovalIn: box(352, 96, 20, 20)), muted, 2)
         line([p(362, 100), p(362, 106), p(367, 109)], muted, 2)
         plate(box(389, 88, 91, 36), 10, mint)
         group(max(0, 1 - 2 * done)) {
             copyGlyph(410, 106, ink)
-            label("复制", 430, 106, 20, .semibold, ink)
+            label(tr("复制", "Copy"), english ? 426 : 430, 106, english ? 18.5 : 20, .semibold, ink)
         }
         group(max(0, 2 * done - 1)) {
             check(406, 106, ink)
-            label("已复制", 419, 106, 18, .semibold, ink)
+            label(tr("已复制", "Copied"), 418, 106, english ? 16.5 : 18, .semibold, ink)
         }
     }
 
@@ -389,7 +403,9 @@ private struct Tour {
             plate(box(28, 0, 452, 36), 9, mint, 0.15 * selected)
             plate(box(29, 5, 3, 26), 1.5, mint, selected)
             if index < 4 { pin(51, 18, mint) }
-            label(prompts[index].name, index < 4 ? 71 : 43, 18, 21, .medium, white, maxWidth: 311)
+            label(
+                prompts[index].name, index < 4 ? 71 : 43, 18, english ? 18.5 : 21, .medium, white, maxWidth: 324
+            )
             if index == 4 { label("U3  EN", 383, 18, 16, .semibold, mint, 0.5) }
             label("⌘\(slot+1)", 462, 18, 18, .medium, muted, 1)
         }
@@ -397,21 +413,34 @@ private struct Tour {
 
     func preview(_ index: Int, _ a: CGFloat) {
         let content: [String]
-        switch index {
-        case 1: content = ["回到问题本身，梳理事实、假设和约束。", "指出哪些前提值得验证，给出成本最低", "且能改变判断的检查。"]
-        case 2: content = ["对照最初目标，列出已经完成的工作", "和仍缺的证据。优先推荐一个能区分", "不同解释的下一步。"]
+        switch (english, index) {
+        case (false, 1): content = ["回到问题本身，梳理事实、假设和约束。", "指出哪些前提值得验证，给出成本最低", "且能改变判断的检查。"]
+        case (false, 2): content = ["对照最初目标，列出已经完成的工作", "和仍缺的证据。优先推荐一个能区分", "不同解释的下一步。"]
+        case (true, 1):
+            content = [
+                "List the facts, assumptions and", "constraints. Which assumption could",
+                "change the decision? Propose the", "least expensive way to test it.",
+            ]
+        case (true, 2):
+            content = [
+                "Compare the work so far with the", "original goal. What is done? What",
+                "evidence is missing? Recommend one", "step that can distinguish between the",
+                "remaining explanations.",
+            ]
         default: preconditionFailure("No preview")
         }
-        precondition(content.joined() == prompts[index].content)
-        group(a, x: 975 + 14 * (1 - a), y: 118) {
-            let path = rounded(box(0, 0, 412, 167), 23)
+        precondition(content.joined(separator: english ? " " : "") == prompts[index].content)
+        group(a, x: 975 + 14 * (1 - a), y: english ? 109 : 118) {
+            let path = rounded(box(0, 0, 412, english ? 78 + CGFloat(content.count) * 24 : 167), 23)
             shadow(path)
             ramp(path, p(0, 0), p(412, 167), [0x122E33, 0x133639])
             stroke(path, 0xD2FBF4, 1.2, 0.35)
-            label(prompts[index].name, 23, 32, 22, .semibold, white, maxWidth: 373)
+            label(prompts[index].name, 23, 32, english ? 20 : 22, .semibold, white, maxWidth: 373)
             line([p(24, 56), p(388, 56)], white, 1, 0.19)
             for (i, text) in content.enumerated() {
-                label(text, 23, 79 + CGFloat(i) * 30, 20.5, .regular, 0xE0F2EF, maxWidth: 371)
+                label(
+                    text, 23, 77 + CGFloat(i) * (english ? 24 : 30), english ? 19 : 20.5, .regular, 0xE0F2EF,
+                    maxWidth: 371)
             }
         }
     }
@@ -471,26 +500,30 @@ private struct Tour {
                     }
                     stroke(folder, tint, 2)
                 }
-                label(["全部提示词", "置顶", "常用指令", "项目工作流", "资料库"][i], 59, y, 20, .medium, tint)
+                label(
+                    [
+                        tr("全部提示词", "All Prompts"), tr("置顶", "Pinned"), tr("常用指令", "Common Commands"),
+                        tr("项目工作流", "Project Workflows"), tr("资料库", "References"),
+                    ][i], 55, y, english ? 15.5 : 20, .medium, tint, maxWidth: 153)
             }
-            label("全部提示词", 244, 34, 25, .semibold, ink)
+            label(tr("全部提示词", "All Prompts"), 244, 34, 25, .semibold, ink)
             let saved = ease(t, 236, 243)
             group(saved) {
                 check(423, 34, 0x217053)
-                label("已保存", 439, 34, 17, .medium, 0x217053)
+                label(tr("已保存", "Saved"), 439, 34, 17, .medium, 0x217053)
             }
             plate(box(742, 16, 159, 36), 10, 0xE6EDEB)
             plate(box(823, 19, 75, 30), 8, 0xFFFFFF)
-            label("分栏", 783, 34, 18, .medium, 0x667E77, 0.5)
-            label("浏览", 859, 34, 18, .semibold, ink, 0.5)
+            label(tr("分栏", "Split"), 783, 34, 18, .medium, 0x667E77, 0.5)
+            label(tr("浏览", "Browse"), 859, 34, 18, .semibold, ink, 0.5)
             let card = rounded(box(238, 65, 666, 182), 15)
             paint(card, 0xFFFFFF)
             stroke(card, 0x8CB8A8, 1.5)
             label(prompts[4].name, 260, 98, 23, .semibold, ink, maxWidth: 370)
-            label("U3", 550, 98, 18, .semibold, 0x478271)
+            label("U3", english ? 478 : 550, 98, 18, .semibold, 0x478271)
             label("{ }", 757, 98, 22, .medium, 0x507E70, 0.5)
             plate(box(792, 81, 92, 33), 9, 0x205E4F)
-            label("复制", 838, 97, 19, .semibold, 0xFFFFFF, 0.5)
+            label(tr("复制", "Copy"), 838, 97, 19, .semibold, 0xFFFFFF, 0.5)
             let lines = [
                 "Rewrite the following prompt around the intended outcome.",
                 "Keep the constraints and return only the revised prompt.",
@@ -516,16 +549,18 @@ private struct Tour {
             shadow(pane)
             ramp(pane, p(0, 0), p(419, 194), [0x112A34, 0x18393E])
             stroke(pane, white, 1.2, 0.28)
-            label("灵动岛动画", 23, 31, 23, .semibold)
+            label(tr("灵动岛动画", "Notch Motion"), 23, 31, 23, .semibold)
             plate(box(22, 56, 375, 37), 10, white, 0.105)
             plate(box(117 + change * 93, 59, 91, 31), 8, mint)
-            for (index, choice) in ["轻快", "顺滑", "柔弹", "灵动"].enumerated() {
+            for (index, choice) in [
+                tr("轻快", "Quick"), tr("顺滑", "Smooth"), tr("柔弹", "Soft"), tr("灵动", "Lively"),
+            ].enumerated() {
                 let active = index == (change < 0.5 ? 1 : 2)
                 label(choice, 70 + CGFloat(index) * 93, 74, 20, .semibold, active ? ink : white, 0.5)
             }
             for i in 0...1 {
                 let y = CGFloat(124 + 39 * i)
-                label(i == 0 ? "展开时长" : "回弹幅度", 23, y, 18.5, .medium, 0xD3E4DF)
+                label(i == 0 ? tr("展开时长", "Opening") : tr("回弹幅度", "Bounce"), 23, y, 18.5, .medium, 0xD3E4DF)
                 let fraction = i == 0 ? (1.0 / 3 + change * 2 / 9) : change * 0.45
                 let distance: CGFloat = 174 * fraction
                 plate(box(128, y - 3, 174, 6), 3, white, 0.2)
@@ -585,20 +620,32 @@ private func image(_ frame: CGImage) {
 private enum Render {
     static func main() throws {
         let args = CommandLine.arguments
+        precondition(args.count > 2 && ["en", "zh"].contains(args[2]), "Usage: draw OUTPUT en|zh [FRAME ...]")
+        let english = args[2] == "en"
         let root = URL(fileURLWithPath: args[1], isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let library = try JSONDecoder().decode(
-            Library.self, from: Data(contentsOf: URL(fileURLWithPath: "examples/Starter.json")))
-        let order = ["复述目标，明确验收条件", "从第一性原理判断可行性", "回到最初目标，复盘进展", "科研协作与交叉审阅", "改写提示词，只返回新版"]
+            Library.self,
+            from: Data(
+                contentsOf: URL(fileURLWithPath: english ? "examples/Starter.en.json" : "examples/Starter.json")
+            ))
+        let order =
+            english
+            ? [
+                "Restate the goal and define success", "Feasibility from first principles",
+                "Review progress against the goal",
+                "Review a research claim", "Rewrite a prompt",
+            ] : ["复述目标，明确验收条件", "从第一性原理判断可行性", "回到最初目标，复盘进展", "科研协作与交叉审阅", "改写提示词，只返回新版"]
         let examples = order.map { title in
             guard let example = library.prompts.first(where: { $0.name == title }) else {
                 preconditionFailure("Missing Starter.json example: \(title)")
             }
             return example
         }
-        let tour = Tour(logo: NSImage(contentsOfFile: "docs/images/icon.png")!, prompts: examples)
+        let tour = Tour(
+            logo: NSImage(contentsOfFile: "docs/images/icon.png")!, prompts: examples, english: english)
         let sky = bitmap(scale) { landscape() }
-        let frames = args.count > 2 ? args.dropFirst(2).compactMap(Int.init) : Array(0..<frameCount)
+        let frames = args.count > 3 ? args.dropFirst(3).compactMap(Int.init) : Array(0..<frameCount)
         for f in frames {
             autoreleasepool {
                 let full = bitmap(scale) {
